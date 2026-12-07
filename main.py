@@ -1,6 +1,6 @@
 import os
 import time
-from ursina import Ursina, Entity, color, EditorCamera, window
+from ursina import Ursina, Entity, Color, color, EditorCamera, window
 from typing import Literal
 
 available_types: list[list] = [[".", "..", "..."],[" |", " \\", " —", " /"]]
@@ -26,7 +26,7 @@ program_questions = [
     }
 ]
 
-def ask_questions() -> list:
+def ask_questions() -> list[int]:
     clear()
     answers = []
     user_input = input("Enter 'skip' to skip all questions and select the default values, else press enter: ")
@@ -58,7 +58,6 @@ def ask_questions() -> list:
                 break
     return answers
 
-
 def load_text(needed_repeatings: int, text: str, type: Literal[1, 2]) -> None:
     selected_type = available_types[type-1]
     repeated = 0
@@ -69,7 +68,7 @@ def load_text(needed_repeatings: int, text: str, type: Literal[1, 2]) -> None:
         repeated += 1
 
 def manage_answers(answers: list) -> tuple:
-    world_dimensions = answers[0:3]
+    world_dimensions = tuple(answers[0:3])
     alive_color = answers[3]
     match alive_color:
         case 2:
@@ -99,30 +98,34 @@ def create_world(dimensions: list[int]) -> list[list[list[int]]]:
     # tho now, i had an idea, that there would be render distance !!!
     return world
 
-def flip_cell(cell_dimensions: list[int], world: list[list[list[int]]]) -> None:
-    if world[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] == 0:
-        world[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 1
-    else:
-        world[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 0
+class World:
+    def __init__(self, dimensions: tuple[int, int, int], alive_color: Color, background_color: Color, grid: list[list[list[int]]]):
+        self.dimensions = dimensions
+        self.alive_color = alive_color
+        self.background_color = background_color
+        self.grid = grid
+        self.cells_to_render: list[tuple[int, int, int]] = []
 
-def manage_cells(cell_dimensions: list[int], world: list[list[list[int]]], action_type: Literal["flip"]) -> None:
-    match action_type:
-        case "flip":
-            flip_cell(cell_dimensions, world)
-            
-def greet_user() -> None:
+    def flip_cell(self, cell_dimensions: list[int]) -> None:
+        if self.grid[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] == 0:
+            self.grid[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 1
+        else:
+            self.grid[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 0
+    
+def Setup():
+    # Welcomes the user and setups the environment 
     print("Welcome to Conway's Game of Life!")
     load_text(5, "Initializing the environment", 1)
     input("Press Enter to start Game of Life in 3D ")
-
-def main() -> None:
-    greet_user()
     answers = ask_questions()
     world_dimensions, alive_color, background_color = manage_answers(answers)
-    world = create_world(world_dimensions)
+    return World(world_dimensions, alive_color, background_color, create_world(world_dimensions))
+
+def main() -> None:
+    world = Setup()
     app = Ursina()
-    window.color = background_color
-    Entity(model="cube", color=alive_color)
+    window.color = world.background_color
+    Entity(model="cube", color=world.alive_color)
     EditorCamera()
     app.run()
 
