@@ -1,9 +1,10 @@
 import os
 import time
+from ursina import Ursina, Entity, color, EditorCamera, window
 
-available_types = [[".", "..", "..."],[" |", " \\", " —", " /"]]
+available_types: list[list] = [[".", "..", "..."],[" |", " \\", " —", " /"]]
 
-def clear():
+def clear() -> None:
     os.system("cls" if os.name == "nt" else "clear")
 
 program_questions = [
@@ -16,7 +17,7 @@ program_questions = [
         ]
     },
     {
-        "name": "Appearance",
+        "name": "Appearance | Choosing a non-existing option will result in the default value being used",
         "questions": [
             {"prompt": "Choose the color of ALIVE cells ('1' for White, '2' for Red, '3' for Blue): ", "type": "int", "default": 1},
             {"prompt": "Choose the color of the Background (Dead cells are not drawn), ('1' for Black, '2' for Green, '3' for Yellow): ", "type": "int", "default": 1}
@@ -24,7 +25,7 @@ program_questions = [
     }
 ]
 
-def ask_questions():
+def ask_questions() -> list:
     clear()
     answers = []
     user_input = input("Enter 'skip' to skip all questions and select the default values, else press enter: ")
@@ -57,7 +58,7 @@ def ask_questions():
     return answers
 
 
-def load_text(needed_repeatings, text, type):
+def load_text(needed_repeatings: int, text: str, type: 1|2) -> None:
     selected_type = available_types[type-1]
     repeated = 0
     while not (repeated >= (needed_repeatings * len(selected_type))):
@@ -66,13 +67,29 @@ def load_text(needed_repeatings, text, type):
         print(f"{text}{selected_type[repeated % len(selected_type)]}")
         repeated += 1
 
-def manage_answers(answers):
+def manage_answers(answers: list) -> tuple:
     world_dimensions = answers[0:3]
     alive_color = answers[3]
+    match alive_color:
+        case 2:
+            alive_color = color.red
+        case 3:
+            alive_color = color.blue
+        case _:
+            alive_color = color.white
+
     background_color = answers[4]
+    match background_color:
+        case 2:
+            background_color = color.green
+        case 3:
+            background_color = color.yellow
+        case _:
+            background_color = color.black
+
     return world_dimensions, alive_color, background_color
 
-def create_world(dimensions):
+def create_world(dimensions: list[int, int, int]) -> list[list[list[int]]]:
     [world_x, world_y, world_z] = [dimensions[0], dimensions[1], dimensions[2]]
     world = [[[0 for z in range(world_z)] for y in range(world_y)] for x in range(world_x)]
     # world = [[[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]]] (only if all dimensions == 3)
@@ -81,14 +98,28 @@ def create_world(dimensions):
     # tho now, i had an idea, that there would be render distance !!!
     return world
 
-def main():
+def add_cell():
+    ...
+
+def kill_cell():
+    ...
+
+def greet_user() -> None:
     print("Welcome to Conway's Game of Life!")
     load_text(5, "Initializing the environment", 1)
     input("Press Enter to start Game of Life in 3D ")
+
+def main() -> None:
+    greet_user()
     answers = ask_questions()
     world_dimensions, alive_color, background_color = manage_answers(answers)
     world = create_world(world_dimensions)
     print(world)
+    app = Ursina()
+    window.color = background_color
+    Entity(model="cube", color=alive_color)
+    EditorCamera()
+    app.run()
 
 if __name__ == "__main__":
     main()
