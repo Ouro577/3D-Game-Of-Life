@@ -1,32 +1,23 @@
-import os
-import time
-from typing import Literal
-
 from ursina import Color, EditorCamera, Entity, Ursina, color, window
 
-available_types: list[list] = [[".", "..", "..."], [" |", " \\", " —", " /"]]
-
-
-def clear() -> None:
-    os.system("cls" if os.name == "nt" else "clear")
-
+from utils import *
 
 program_questions = [
     {
         "name": "Dimensions",
         "questions": [
             {
-                "prompt": "Enter the Width (x) of the world (Default: 20): ",
+                "prompt": "Enter the Width (x) of the world (Default: 20 (That means -x = 10; x = 9)): ",
                 "type": "int",
                 "default": 20,
             },
             {
-                "prompt": "Enter the Height (y) of the world (Default: 20): ",
+                "prompt": "Enter the Height (y) of the world (Default: 20 (That means -y = 10; y = 9)): ",
                 "type": "int",
                 "default": 20,
             },
             {
-                "prompt": "Enter the Depth (z) of the world (Default: 20): ",
+                "prompt": "Enter the Depth (z) of the world (Default: 20 (That means -z = 10; z = 9)): ",
                 "type": "int",
                 "default": 20,
             },
@@ -69,7 +60,7 @@ available_patterns = [
 ]
 
 
-def ask_questions() -> list[int]:
+def ask_questions(questions: list[dict]) -> list[int]:
     clear()
     answers = []
     user_input = input(
@@ -104,18 +95,12 @@ def ask_questions() -> list[int]:
     return answers
 
 
-def load_text(needed_repeatings: int, text: str, type: Literal[1, 2]) -> None:
-    selected_type = available_types[type - 1]
-    repeated = 0
-    while not (repeated >= (needed_repeatings * len(selected_type))):
-        time.sleep(0.15)
-        clear()
-        print(f"{text}{selected_type[repeated % len(selected_type)]}")
-        repeated += 1
-
-
-def manage_answers(answers: list) -> tuple:
-    world_dimensions = tuple(answers[0:3])
+def manage_answers(
+    answers: list,
+) -> tuple[tuple[int, int, int], tuple[int, int, int], Color, Color]:
+    sizes = answers[0:3]
+    max_world_dimensions = tuple(size - size // 2 - 1 for size in sizes)
+    min_world_dimensions = tuple(-(size // 2) for size in sizes)
     alive_color = answers[3]
     match alive_color:
         case 2:
@@ -134,40 +119,37 @@ def manage_answers(answers: list) -> tuple:
         case _:
             background_color = color.black
 
-    return world_dimensions, alive_color, background_color
-
-
-def create_world(dimensions: list[int]) -> list[list[list[int]]]:
-    [world_x, world_y, world_z] = [dimensions[0], dimensions[1], dimensions[2]]
-    world = [
-        [[0 for z in range(world_z)] for y in range(world_y)] for x in range(world_x)
-    ]
-    # world = [[[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]]] (only if all dimensions == 3)
-    # btw the full size of the world is is x*y*z, so by default its already 8000 cells
-
-    # tho now, i had an idea, that there would be render distance !!!
-    return world
+    return (
+        max_world_dimensions,
+        min_world_dimensions,
+        alive_color,
+        background_color,
+    )
 
 
 class World:
     def __init__(
         self,
-        dimensions: tuple[int, int, int],
+        max_dimensions: tuple[int, int, int],
+        min_dimensions: tuple[int, int, int],
         alive_color: Color,
         background_color: Color,
-        grid: list[list[list[int]]],
     ):
-        self.dimensions = dimensions
+        self.max_dimensions = max_dimensions
+        self.min_dimensions = min_dimensions
         self.alive_color = alive_color
         self.background_color = background_color
-        self.grid = grid
         self.cells_to_render: list[tuple[int, int, int]] = []
+        self.alive = set()
 
     def flip_cell(self, cell_dimensions: list[int]) -> None:
-        if self.grid[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] == 0:
-            self.grid[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 1
+        position = tuple(cell_dimensions)
+        if position in self.alive:
+            self.alive.remove(position)
         else:
-            self.grid[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 0
+            self.alive.add(position)
+
+    def in_bounds(self, position: tuple[int, int, int]): ...
 
 
 def Setup():
@@ -175,17 +157,55 @@ def Setup():
     print("Welcome to Conway's Game of Life!")
     load_text(5, "Initializing the environment", 1)
     input("Press Enter to start Game of Life in 3D ")
-    answers = ask_questions()
-    world_dimensions, alive_color, background_color = manage_answers(answers)
-    return World(
-        world_dimensions, alive_color, background_color, create_world(world_dimensions)
+    answers = ask_questions(program_questions)
+    max_dimensions, min_dimensions, alive_color, background_color = manage_answers(
+        answers
     )
+    return World(max_dimensions, min_dimensions, alive_color, background_color)
 
 
 def manual_cell_setup(world: World) -> list[tuple[int, int, int]]:
     should_exit_loop = False
+    cells_to_render = []
     while not should_exit_loop:
         clear()
+        print(
+            "Format: 'x, y, z', ! These dimensions are not in a module, ( they have negative values ) !"
+        )
+        user_input = input("Show more examples? [N/y]: ")
+        match user_input:
+            case "y" | "Y" | "yes" | "Yes":
+                input("Eg.: '-1, -1, -1', '2, -1, 3', '0, 0, 3'")
+
+            case _:
+                ...
+        while True:
+            clear()
+            print("To exit & save manual entries press enter without typing anything")
+            print("To see the current manual entries type 'peek' and press enter")
+            user_input = input("Enter coordinates <x, y, z>, : ")
+            match user_input:
+                case "":
+                    return cells_to_render
+                case "peek":
+                    input(cells_to_render)
+                    continue
+
+            user_input = user_input.split(", ")
+            new_cell: tuple[int, int, int] = (
+                int(user_input[0]),
+                int(user_input[1]),
+                int(user_input[2]),
+            )
+            if new_cell in cells_to_render:
+                user_input = input("This cell is already alive, kill it? [N/y]: ")
+                match user_input:
+                    case "y" | "Y" | "yes" | "Yes":
+                        cells_to_render.remove(new_cell)
+                        continue
+                    case _:
+                        continue
+            cells_to_render.append(new_cell)
 
 
 def predefined_cell_setup(world: World) -> list[tuple[int, int, int]]:
@@ -227,11 +247,11 @@ def Runtime(world: World) -> None:
     search_and_rescue(
         world,
     )
-    # app = Ursina()
-    # window.color = world.background_color
-    # Entity(model="cube", color=world.alive_color)
-    # EditorCamera()
-    # app.run()
+    app = Ursina()
+    window.color = world.background_color
+    Entity(model="cube", color=world.alive_color)
+    EditorCamera()
+    app.run()
 
 
 def main() -> None:
