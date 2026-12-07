@@ -77,6 +77,8 @@ def create_world(dimensions):
     world = [[[0 for z in range(world_z)] for y in range(world_y)] for x in range(world_x)]
     # world = [[[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]]] (only if all dimensions == 3)
     # btw the full size of the world is is x*y*z, so by default its already 8000 cells
+
+    # tho now, i had an idea, that there would be render distance !!!
     return world
 
 def main():
