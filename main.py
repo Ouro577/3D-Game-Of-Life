@@ -1,6 +1,7 @@
 import os
 import time
 from ursina import Ursina, Entity, color, EditorCamera, window
+from typing import Literal
 
 available_types: list[list] = [[".", "..", "..."],[" |", " \\", " —", " /"]]
 
@@ -58,7 +59,7 @@ def ask_questions() -> list:
     return answers
 
 
-def load_text(needed_repeatings: int, text: str, type: 1|2) -> None:
+def load_text(needed_repeatings: int, text: str, type: Literal[1, 2]) -> None:
     selected_type = available_types[type-1]
     repeated = 0
     while not (repeated >= (needed_repeatings * len(selected_type))):
@@ -89,7 +90,7 @@ def manage_answers(answers: list) -> tuple:
 
     return world_dimensions, alive_color, background_color
 
-def create_world(dimensions: list[int, int, int]) -> list[list[list[int]]]:
+def create_world(dimensions: list[int]) -> list[list[list[int]]]:
     [world_x, world_y, world_z] = [dimensions[0], dimensions[1], dimensions[2]]
     world = [[[0 for z in range(world_z)] for y in range(world_y)] for x in range(world_x)]
     # world = [[[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]], [[0, 0, 0],[0, 0, 0],[0, 0, 0]]] (only if all dimensions == 3)
@@ -98,12 +99,17 @@ def create_world(dimensions: list[int, int, int]) -> list[list[list[int]]]:
     # tho now, i had an idea, that there would be render distance !!!
     return world
 
-def add_cell():
-    ...
+def flip_cell(cell_dimensions: list[int], world: list[list[list[int]]]) -> None:
+    if world[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] == 0:
+        world[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 1
+    else:
+        world[cell_dimensions[0]][cell_dimensions[1]][cell_dimensions[2]] = 0
 
-def kill_cell():
-    ...
-
+def manage_cells(cell_dimensions: list[int], world: list[list[list[int]]], action_type: Literal["flip"]) -> None:
+    match action_type:
+        case "flip":
+            flip_cell(cell_dimensions, world)
+            
 def greet_user() -> None:
     print("Welcome to Conway's Game of Life!")
     load_text(5, "Initializing the environment", 1)
@@ -114,7 +120,6 @@ def main() -> None:
     answers = ask_questions()
     world_dimensions, alive_color, background_color = manage_answers(answers)
     world = create_world(world_dimensions)
-    print(world)
     app = Ursina()
     window.color = background_color
     Entity(model="cube", color=alive_color)
