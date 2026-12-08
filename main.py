@@ -193,7 +193,7 @@ class World:
             border.model.setRenderModeThickness(3)
             self.entities.append(holder)
 
-    def count_neighbours(self, position: tuple[int, int, int]) -> int:
+    def count_neighbors(self, position: tuple[int, int, int]) -> int:
         x, y, z = position
         count = 0
         for dx in [-1, 0, 1]:
@@ -221,7 +221,7 @@ class World:
                             candidates.add(neighbour)
         new_alive = set()
         for cell in candidates:
-            neighbours_count = self.count_neighbours(cell)
+            neighbours_count = self.count_neighbors(cell)
             if (cell in self.alive and 4 <= neighbours_count <= 5) or (
                 cell not in self.alive and neighbours_count == 5
             ):
