@@ -68,12 +68,12 @@ def ask_questions(questions: list[dict]) -> list[int]:
     )
 
     if user_input.lower() == "skip":
-        for section in program_questions:
+        for section in questions:
             for question in section["questions"]:
                 answers.append(question["default"])
         return answers
 
-    for section in program_questions:
+    for section in questions:
         for question in section["questions"]:
             error = ""
             while True:
@@ -141,15 +141,39 @@ class World:
         self.background_color = background_color
         self.cells_to_render: list[tuple[int, int, int]] = []
         self.alive = set()
+        self.border_color = Color(
+            1 - self.alive_color.r, 1 - self.alive_color.g, 1 - self.alive_color.b, 0.5
+        )
 
-    def flip_cell(self, cell_dimensions: list[int]) -> None:
+    def flip_cell(self, cell_dimensions: tuple[int, int, int]) -> None:
         position = tuple(cell_dimensions)
+        if not self.in_bounds(position):
+            raise ValueError(f"Cell {position} is out of bounds ;(")
         if position in self.alive:
             self.alive.remove(position)
         else:
             self.alive.add(position)
 
-    def in_bounds(self, position: tuple[int, int, int]): ...
+    def in_bounds(self, position: tuple[int, int, int]) -> bool:
+        x, y, z = position
+        match x, y, z:
+            case x, y, z if (
+                self.min_dimensions[0] <= x <= self.max_dimensions[0]
+                and self.min_dimensions[1] <= y <= self.max_dimensions[1]
+                and self.min_dimensions[2] <= z <= self.max_dimensions[2]
+            ):
+                return True
+            case _:
+                return False
+
+    def render_cells(self) -> None:
+        for cell in self.alive:
+            cube = Entity(model="cube", color=self.alive_color, position=cell)
+            Entity(
+                model="wireframe_cube", color=self.border_color, parent=cube, scale=1.01
+            )
+
+    def count_neighbours(self, position: tuple[int, int, int]) -> int: ...
 
 
 def Setup():
@@ -192,11 +216,15 @@ def manual_cell_setup(world: World) -> list[tuple[int, int, int]]:
                     continue
 
             user_input = user_input.split(", ")
-            new_cell: tuple[int, int, int] = (
-                int(user_input[0]),
-                int(user_input[1]),
-                int(user_input[2]),
-            )
+            try:
+                new_cell: tuple[int, int, int] = (
+                    int(user_input[0]),
+                    int(user_input[1]),
+                    int(user_input[2]),
+                )
+            except (ValueError, IndexError):
+                input("Invalid format, use 'x, y, z' with whole numbers. Press Enter ")
+                continue
             if new_cell in cells_to_render:
                 user_input = input("This cell is already alive, kill it? [N/y]: ")
                 match user_input:
@@ -210,16 +238,22 @@ def manual_cell_setup(world: World) -> list[tuple[int, int, int]]:
 
 def predefined_cell_setup(world: World) -> list[tuple[int, int, int]]:
     should_exit_loop = False
+    error = ""
     while not should_exit_loop:
         clear()
         print("Patterns to choose from: ")
         for i in range(len(available_patterns)):
-            print(f"1. {available_patterns[i]['name']}")
-        user_input = int(input("Enter the number of a pattern: "))
+            print(f"{i + 1}. {available_patterns[i]['name']}")
+        if error:
+            print(error)
         try:
-            return available_patterns[user_input - 1]["cells"]
+            user_input = int(input("Enter the number of a pattern: "))
         except ValueError:
-            print("A pattern with that number does not exits.")
+            error = "Enter a number."
+            continue
+        if 1 <= user_input <= len(available_patterns):
+            return available_patterns[user_input - 1]["cells"]
+        error = "A pattern with that number does not exist."
 
 
 def SetupPattern(world: World) -> list[tuple[int, int, int]]:
@@ -229,7 +263,10 @@ def SetupPattern(world: World) -> list[tuple[int, int, int]]:
         print("To Start the simulation, you need to have a pattern of alive cells.")
         print("1. Use a pre-defined pattern - Recommended & Default")
         print("2. Manually set alive cells - Advanced\n")
-        choice = int(input("Enter option: "))
+        try:
+            choice = int(input("Enter option: "))
+        except ValueError:
+            choice = 1
         match choice:
             case 2:
                 return manual_cell_setup(world)
@@ -239,8 +276,16 @@ def SetupPattern(world: World) -> list[tuple[int, int, int]]:
 
 def search_and_rescue(world: World) -> None:
     world.cells_to_render = SetupPattern(world)
-    for i in range(len(world.cells_to_render)):
-        world.flip_cell(world.cells_to_render[i])
+    skipped = []
+    for cell in world.cells_to_render:
+        try:
+            world.flip_cell(cell)
+        except ValueError:
+            skipped.append(cell)
+    if skipped:
+        clear()
+        print(f"These cells are outside the world and were skipped: {skipped}")
+        input("Press Enter to continue ")
 
 
 def Runtime(world: World) -> None:
@@ -249,7 +294,7 @@ def Runtime(world: World) -> None:
     )
     app = Ursina()
     window.color = world.background_color
-    Entity(model="cube", color=world.alive_color)
+    world.render_cells()
     EditorCamera()
     app.run()
 

@@ -1,3 +1,4 @@
 /target
 /src
 Cargo.toml
+.venv
