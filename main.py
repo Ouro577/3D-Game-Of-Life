@@ -1,4 +1,13 @@
-from ursina import Color, EditorCamera, Entity, Ursina, color, window
+from ursina import (
+    Color,
+    EditorCamera,
+    Entity,
+    Ursina,
+    color,
+    destroy,
+    time as utime,
+    window,
+)
 
 from utils import *
 
@@ -81,7 +90,7 @@ def ask_questions(questions: list[dict]) -> list[int]:
                 print(f"|~~~ {section['name']} ~~~|")
                 if error:
                     print(error)
-                answer = input(question["prompt"])
+                answer: str | int = input(question["prompt"])
                 if answer == "":
                     answer = question["default"]
                 try:
@@ -140,7 +149,8 @@ class World:
         self.alive_color = alive_color
         self.background_color = background_color
         self.cells_to_render: list[tuple[int, int, int]] = []
-        self.alive = set()
+        self.alive: set[tuple[int, int, int]] = set()
+        self.entities = []
         self.border_color = Color(
             1 - self.alive_color.r, 1 - self.alive_color.g, 1 - self.alive_color.b, 0.5
         )
@@ -168,12 +178,62 @@ class World:
 
     def render_cells(self) -> None:
         for cell in self.alive:
-            cube = Entity(model="cube", color=self.alive_color, position=cell)
+            holder = Entity(position=cell)
             Entity(
-                model="wireframe_cube", color=self.border_color, parent=cube, scale=1.01
+                parent=holder,
+                model="cube",
+                color=self.alive_color,
+                scale=0.98,
             )
+            border = Entity(
+                parent=holder,
+                model="wireframe_cube",
+                color=self.border_color,
+            )
+            border.model.setRenderModeThickness(3)
+            self.entities.append(holder)
 
-    def count_neighbours(self, position: tuple[int, int, int]) -> int: ...
+    def count_neighbours(self, position: tuple[int, int, int]) -> int:
+        x, y, z = position
+        count = 0
+        for dx in [-1, 0, 1]:
+            for dy in [-1, 0, 1]:
+                for dz in [-1, 0, 1]:
+                    if dx == 0 and dy == 0 and dz == 0:
+                        continue
+                    neighbour = (x + dx, y + dy, z + dz)
+                    if neighbour in self.alive:
+                        count += 1
+        return count
+
+    def next_generation(self) -> None:
+        candidates = set()
+        for cell in self.alive:
+            candidates.add(cell)
+            x, y, z = cell
+            for dx in [-1, 0, 1]:
+                for dy in [-1, 0, 1]:
+                    for dz in [-1, 0, 1]:
+                        if dx == 0 and dy == 0 and dz == 0:
+                            continue
+                        neighbour = (x + dx, y + dy, z + dz)
+                        if self.in_bounds(neighbour):
+                            candidates.add(neighbour)
+        new_alive = set()
+        for cell in candidates:
+            neighbours_count = self.count_neighbours(cell)
+            if (cell in self.alive and 4 <= neighbours_count <= 5) or (
+                cell not in self.alive and neighbours_count == 5
+            ):
+                new_alive.add(cell)
+        self.alive = new_alive
+
+    def clear_cells(self) -> None:
+        for entity in self.entities:
+            for child in list(entity.children):
+                destroy(child)
+            destroy(entity)
+        self.entities.clear()
 
 
 def Setup():
@@ -295,6 +355,17 @@ def Runtime(world: World) -> None:
     app = Ursina()
     window.color = world.background_color
     world.render_cells()
+    ticker = utime.time()
+
+    def tick():
+        nonlocal ticker
+        if utime.time() - ticker >= 1:
+            world.clear_cells()
+            world.next_generation()
+            world.render_cells()
+            ticker = utime.time()
+
+    Entity(update=tick)
     EditorCamera()
     app.run()
 
