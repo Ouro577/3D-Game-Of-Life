@@ -82,7 +82,7 @@ pub fn yesNo(prompt: &str, default: &char) -> bool {
             if default.to_ascii_lowercase() == 'y' {
                 "[n/Y]"
             } else {
-                "[y/N]"
+                "[N/y]"
             },
         ));
         match input.to_lowercase().as_str() {
@@ -92,4 +92,26 @@ pub fn yesNo(prompt: &str, default: &char) -> bool {
             _ => println!("Invalid input. Please enter 'y' or 'n'."),
         }
     }
+}
+
+pub fn askQuestion(question: &str, header: &str, defaultChoice: i32, max: i32) -> i32 {
+    clear();
+    let partsOfQuestion: Vec<&str> = question.split("\n").collect();
+    let longestQuestionPart = partsOfQuestion
+        .iter()
+        .map(|part| part.chars().count())
+        .max()
+        .unwrap_or(0);
+
+    let prefix = "|~~~ ";
+    let suffix = " ~~~|";
+    let used = prefix.chars().count() + header.chars().count() + suffix.chars().count();
+    let fill = longestQuestionPart.saturating_sub(used).max(1);
+    println!("{}{}{}{}", prefix, header, " ".repeat(fill), suffix);
+
+    let choice = getNumber(question, defaultChoice);
+    if choice < 1 || choice > max {
+        return defaultChoice;
+    }
+    return choice;
 }
