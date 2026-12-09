@@ -73,3 +73,23 @@ pub fn parseCell(cellPositionsUnparsed: &str) -> Result<(i32, i32, i32), String>
         .map_err(|_| format!("'{}' is not a number", parts[2]))?;
     Ok((x, y, z))
 }
+
+pub fn yesNo(prompt: &str, default: &char) -> bool {
+    loop {
+        let input = getString(&format!(
+            "{} {}: ",
+            prompt,
+            if default.to_ascii_lowercase() == 'y' {
+                "[n/Y]"
+            } else {
+                "[y/N]"
+            },
+        ));
+        match input.to_lowercase().as_str() {
+            "y" | "yes" => return true,
+            "n" | "no" => return false,
+            "" => return default.to_ascii_lowercase() == 'y',
+            _ => println!("Invalid input. Please enter 'y' or 'n'."),
+        }
+    }
+}
