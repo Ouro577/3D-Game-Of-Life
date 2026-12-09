@@ -8,6 +8,7 @@ pub struct Rule {
 }
 
 pub struct World {
+    pub offsets: Vec<Cell>,
     pub width: usize,
     pub height: usize,
     pub depth: usize,
@@ -31,7 +32,20 @@ impl World {
         let width = (dimensions[1].0 - dimensions[0].0 + 1) as usize;
         let height = (dimensions[1].1 - dimensions[0].1 + 1) as usize;
         let depth = (dimensions[1].2 - dimensions[0].2 + 1) as usize;
+        let mut offsets = Vec::new();
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for dz in -1..=1 {
+                    if dx == 0 && dy == 0 && dz == 0 {
+                        continue;
+                    }
+                    offsets.push((dx, dy, dz));
+                }
+            }
+        }
+
         Self {
+            offsets,
             width,
             height,
             depth,
@@ -71,5 +85,37 @@ impl World {
         let y = (cell.1 - self.dimensions[0].1) as usize;
         let z = (cell.2 - self.dimensions[0].2) as usize;
         (x * self.height + y) * self.depth + z
+    }
+
+    pub fn step(&mut self) {
+        let mut counts = vec![0u8; self.aliveCells.len()];
+        for x in 0..self.width {
+            for y in 0..self.height {
+                for z in 0..self.depth {
+                    let i = (x * self.height + y) * self.depth + z;
+                    if self.aliveCells[i] == 0 {
+                        continue;
+                    }
+
+                    for (dx, dy, dz) in &self.offsets {
+                        let nx = x as i32 + dx;
+                        let ny = y as i32 + dy;
+                        let nz = z as i32 + dz;
+                        if nx < 0
+                            || nx >= self.width as i32
+                            || ny < 0
+                            || ny >= self.height as i32
+                            || nz < 0
+                            || nz >= self.depth as i32
+                        {
+                            continue;
+                        }
+                        let j =
+                            (nx as usize * self.height + ny as usize) * self.depth + nz as usize;
+                        counts[j] += 1;
+                    }
+                }
+            }
+        }
     }
 }
