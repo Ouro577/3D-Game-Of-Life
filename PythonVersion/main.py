@@ -161,7 +161,7 @@ def manage_answers(
     tuple[int, int, int],
     Color,
     Color,
-    list[list[int, int], list[int, int]],
+    list[tuple[int, int]],
 ]:
     sizes = answers[0:3]
     max_world_dimensions = tuple(size - size // 2 - 1 for size in sizes)
@@ -185,15 +185,9 @@ def manage_answers(
             background_color = color.black
 
     rules_set_id = answers[5]
-    match rules_set_id:
-        case 2:
-            rules = available_rules[2 - 1]["rules"].values()
-        case 3:
-            rules = available_rules[3 - 1]["rules"].values()
-        case 4:
-            rules = available_rules[4 - 1]["rules"].values()
-        case _:
-            rules = available_rules[1 - 1]["rules"].values()
+    if not 1 <= rules_set_id <= len(available_rules):
+        rules_set_id = 1
+    rules = list(available_rules[rules_set_id - 1]["rules"].values())
 
     return (
         max_world_dimensions,
@@ -211,7 +205,7 @@ class World:
         min_dimensions: tuple[int, int, int],
         alive_color: Color,
         background_color: Color,
-        rules: list[tuple[int, int], tuple[int, int]],
+        rules: list[tuple[int, int]],
     ):
         self.rules = rules
         self.max_dimensions = max_dimensions
