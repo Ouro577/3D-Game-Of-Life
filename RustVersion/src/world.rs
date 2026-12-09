@@ -117,5 +117,19 @@ impl World {
                 }
             }
         }
+        let mut next = vec![0u8; self.aliveCells.len()];
+        for i in 0..self.aliveCells.len() {
+            let k = counts[i] as i32;
+            if self.aliveCells[i] == 1 {
+                if k >= self.rules.survival[0] && k <= self.rules.survival[1] {
+                    next[i] = 1;
+                }
+            } else {
+                if k >= self.rules.birth[0] && k <= self.rules.birth[1] {
+                    next[i] = 1;
+                }
+            }
+        }
+        self.aliveCells = next;
     }
 }
