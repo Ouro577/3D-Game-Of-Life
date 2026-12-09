@@ -51,3 +51,7 @@ pub fn getNumber(prompt: &str, default: i32) -> i32 {
     }
     return input.parse::<i32>().unwrap_or(default);
 }
+
+pub fn pause(prompt: &str) {
+    getString(prompt);
+}
