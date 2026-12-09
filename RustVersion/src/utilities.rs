@@ -1,3 +1,4 @@
+use std::io::{self, Write};
 use std::process::Command;
 use std::thread;
 use std::time::Duration;
@@ -30,4 +31,15 @@ pub fn textLoading(needed_repeatings: u32, text: &str, spinnerType: u32) {
         );
         repeated += 1;
     }
+}
+
+pub fn input(prompt: &str) -> String {
+    print!("{}", prompt);
+    io::stdout().flush().expect("Failed to flush");
+    let mut input = String::new();
+    io::stdin()
+        .read_line(&mut input)
+        .expect("Failed to read line");
+
+    return input.trim().to_string();
 }
