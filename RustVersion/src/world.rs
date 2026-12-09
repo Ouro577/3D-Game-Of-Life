@@ -35,4 +35,27 @@ impl World {
             borderColor,
         }
     }
+
+    pub fn inBounds(&self, cell: &Cell) -> bool {
+        let (x, y, z) = *cell;
+        self.dimensions[0].0 <= x
+            && x <= self.dimensions[1].0
+            && self.dimensions[0].1 <= y
+            && y <= self.dimensions[1].1
+            && self.dimensions[0].2 <= z
+            && z <= self.dimensions[1].2
+    }
+
+    pub fn flipCell(&mut self, cell: Cell) -> Result<(), String> {
+        if !self.inBounds(&cell) {
+            return Err(format!("Cell {:?} is out of bounds", cell));
+        }
+
+        if !self.aliveCells.contains(&cell) {
+            self.aliveCells.insert(cell);
+        } else {
+            self.aliveCells.remove(&cell);
+        }
+        Ok(())
+    }
 }
