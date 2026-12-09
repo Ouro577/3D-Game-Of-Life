@@ -24,4 +24,12 @@ mod world;
 // Fields: offsets, width, height, depth, rules, dimensions,
 //         aliveColor, backgroundColor, aliveCells, renderedCells, borderColor
 
-fn main() {}
+fn setup() {
+    utilities::clear();
+    println!("Welcome to \x1b[1;31mGame of Life in 3D\x1b[0m");
+    utilities::pause("Press \x1b[1;31mEnter to start\x1b[0m the simulation: ");
+}
+
+fn main() {
+    setup()
+}
