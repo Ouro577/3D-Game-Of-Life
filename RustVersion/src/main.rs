@@ -1,6 +1,9 @@
-mod utilities;
+#![allow(warnings)]
+#![allow(non_snake_case)]
 
-fn main() {
-    utilities::clear();
-    println!("Clearing works.");
-}
+mod utilities;
+// utilities::clear() -> clears the terminal
+// utilities::getString(string) -> string
+// utilities::getNumber(string, default) -> number
+
+fn main() {}
