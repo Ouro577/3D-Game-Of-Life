@@ -1,4 +1,5 @@
 use std::io::{self, Write};
+use std::num::ParseIntError;
 use std::process::Command;
 use std::thread;
 use std::time::Duration;
@@ -54,4 +55,21 @@ pub fn getNumber(prompt: &str, default: i32) -> i32 {
 
 pub fn pause(prompt: &str) {
     getString(prompt);
+}
+
+pub fn parseCell(cellPositionsUnparsed: &str) -> Result<(i32, i32, i32), String> {
+    let parts: Vec<&str> = cellPositionsUnparsed.split(',').map(|p| p.trim()).collect();
+    if parts.len() != 3 {
+        return Err(format!("Expected 3 parts, got {}", parts.len()));
+    }
+    let x = parts[0]
+        .parse::<i32>()
+        .map_err(|_| format!("'{}' is not a number", parts[0]))?;
+    let y = parts[1]
+        .parse::<i32>()
+        .map_err(|_| format!("'{}' is not a number", parts[1]))?;
+    let z = parts[2]
+        .parse::<i32>()
+        .map_err(|_| format!("'{}' is not a number", parts[2]))?;
+    Ok((x, y, z))
 }
