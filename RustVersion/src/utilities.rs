@@ -113,5 +113,6 @@ pub fn askQuestion(question: &str, header: &str, defaultChoice: i32, max: i32) -
     if choice < 1 || choice > max {
         return defaultChoice;
     }
+
     return choice;
 }
