@@ -33,7 +33,7 @@ pub fn textLoading(needed_repeatings: u32, text: &str, spinnerType: u32) {
     }
 }
 
-pub fn input(prompt: &str) -> String {
+pub fn getString(prompt: &str) -> String {
     print!("{}", prompt);
     io::stdout().flush().expect("Failed to flush");
     let mut input = String::new();
@@ -42,4 +42,12 @@ pub fn input(prompt: &str) -> String {
         .expect("Failed to read line");
 
     return input.trim().to_string();
+}
+
+pub fn getNumber(prompt: &str, default: i32) -> i32 {
+    let input = getString(prompt);
+    if input.is_empty() {
+        return default;
+    }
+    return input.parse::<i32>().unwrap_or(default);
 }
