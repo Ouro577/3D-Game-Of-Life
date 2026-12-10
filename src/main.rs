@@ -1,6 +1,8 @@
 #![allow(warnings)]
 #![allow(non_snake_case)]
 
+use opentui_rust::{Renderer, RendererOptions, Rgba, Style};
+
 // all my comments are for reviewers :)
 
 mod utilities;
@@ -31,5 +33,32 @@ fn setup() {
 }
 
 fn main() {
-    setup()
+    setup();
+    let rule = world::Rule {
+        birth: [5, 5],
+        survival: [4, 5],
+    };
+    let mut myWorld = world::World::new(
+        rule,
+        [(-10, -10, -10), (10, 10, 10)],
+        "white".to_string(),
+        "black".to_string(),
+        "gray".to_string(),
+    );
+    for cell in [
+        (0, 0, 1),
+        (0, 0, 2),
+        (1, 0, 0),
+        (1, 1, 1),
+        (1, 1, 2),
+        (2, 0, 0),
+        (2, 1, 1),
+        (2, 1, 2),
+        (3, 0, 1),
+        (3, 0, 2),
+    ] {
+        myWorld.flipCell(cell).unwrap();
+    }
+
+    std::thread::sleep(std::time::Duration::from_secs(3));
 }
