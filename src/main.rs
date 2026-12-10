@@ -1,8 +1,6 @@
 #![allow(warnings)]
 #![allow(non_snake_case)]
 
-use opentui_rust::{Renderer, RendererOptions, Rgba, Style};
-
 // all my comments are for reviewers :)
 
 mod utilities;
@@ -26,39 +24,9 @@ mod world;
 // Fields: offsets, width, height, depth, rules, dimensions,
 //         aliveColor, backgroundColor, aliveCells, renderedCells, borderColor
 
-fn setup() {
-    utilities::clear();
-    println!("Welcome to \x1b[1;31mGame of Life in 3D\x1b[0m");
-    utilities::pause("Press \x1b[1;31mEnter to start\x1b[0m the simulation: ");
-}
+mod setup;
+// setup::setup()
 
 fn main() {
-    setup();
-    let rule = world::Rule {
-        birth: [5, 5],
-        survival: [4, 5],
-    };
-    let mut myWorld = world::World::new(
-        rule,
-        [(-10, -10, -10), (10, 10, 10)],
-        "white".to_string(),
-        "black".to_string(),
-        "gray".to_string(),
-    );
-    for cell in [
-        (0, 0, 1),
-        (0, 0, 2),
-        (1, 0, 0),
-        (1, 1, 1),
-        (1, 1, 2),
-        (2, 0, 0),
-        (2, 1, 1),
-        (2, 1, 2),
-        (3, 0, 1),
-        (3, 0, 2),
-    ] {
-        myWorld.flipCell(cell).unwrap();
-    }
-
-    std::thread::sleep(std::time::Duration::from_secs(3));
+    setup::setup();
 }
