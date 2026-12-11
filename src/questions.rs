@@ -11,6 +11,7 @@ struct Question {
     prompt: String,
     default: Answer,
     options: Option<Vec<u16>>,
+    placeholder: String,
 }
 
 pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
@@ -29,51 +30,76 @@ pub fn askQuestions() {
         Question {
             header: "Dimensions".to_string(),
             prompt:
-                "Enter the width of the world (The width of the world is -x to 0 to +x, enter x): "
+                "Enter the width of the world (The width of the world is -x to 0 to +x, enter x)"
                     .to_string(),
             default: Answer::Number(10),
             options: None,
+            placeholder: "10".to_string(),
         },
         Question {
             header: "Dimensions".to_string(),
             prompt:
-                "Enter the height of the world (The height of the world is -y to 0 to +y, enter y): "
+                "Enter the height of the world (The height of the world is -y to 0 to +y, enter y)"
                     .to_string(),
             default: Answer::Number(10),
             options: None,
+            placeholder: "10".to_string(),
         },
         Question {
             header: "Dimensions".to_string(),
             prompt:
-                "Enter the depth of the world (The depth of the world is -z to 0 to +z, enter z): "
+                "Enter the depth of the world (The depth of the world is -z to 0 to +z, enter z)"
                     .to_string(),
             default: Answer::Number(10),
             options: None,
+            placeholder: "10".to_string(),
         },
         Question {
             header: "Appearance".to_string(),
-            prompt: "Enter the color of Alive Cells ('White', 'Red', 'Black'): ".to_string(),
+            prompt: "Enter the color of Alive Cells ('White', 'Red', 'Black')".to_string(),
             default: Answer::Color("White".to_string()),
             options: None,
+            placeholder: "Eg: White".to_string(),
         },
         Question {
             header: "Appearance".to_string(),
-            prompt: "Enter the color of the Background ('Black', 'Blue', 'White'): ".to_string(),
+            prompt: "Enter the color of the Background ('Black', 'Blue', 'White')".to_string(),
             default: Answer::Color("Black".to_string()),
             options: None,
+            placeholder: "Eg: Black".to_string(),
         },
         Question {
             header: "Rules".to_string(),
-            prompt: "Choose the rule set. Different rules give different behavior:\n ".to_string(),
+            prompt: "Choose the rule set. Different rules give different behavior".to_string(),
             default: Answer::Choice(4555),
             options: Some(vec![4555, 5766, 5655, 6855]),
-        }
+            placeholder: "Eg: 4555".to_string(),
+        },
     ];
-    smol::block_on(element!(questionsScreen).fullscreen()).unwrap();
+    smol::block_on(
+        element!(questionsScreen(
+            header: questions[0].header.clone(),
+            prompt: questions[0].prompt.clone(),
+            placeholder: questions[0].placeholder.clone(),
+            current: 1,
+            total: questions.len() as i32,
+        ))
+        .fullscreen(),
+    )
+    .unwrap();
+}
+
+#[derive(Default, Props)]
+struct ScreenProps {
+    header: String,
+    prompt: String,
+    current: i32,
+    total: i32,
+    placeholder: String,
 }
 
 #[component]
-fn questionsScreen(mut hooks: Hooks) -> impl Into<AnyElement<'static>> {
+fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElement<'static>> {
     let (width, height) = hooks.use_terminal_size();
     element! {
         View(
@@ -83,10 +109,12 @@ fn questionsScreen(mut hooks: Hooks) -> impl Into<AnyElement<'static>> {
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             flex_direction: FlexDirection::Column,
+            padding: 3,
         ) {
             Text(
-                content: "Header name | x/n",
-
+                content: format!("{} | {} of {}", props.header, props.current, props.total),
+                color: Color::White,
+                weight: Weight::Bold,
             )
             View(
                 border_style: BorderStyle::Round,
@@ -96,7 +124,10 @@ fn questionsScreen(mut hooks: Hooks) -> impl Into<AnyElement<'static>> {
                 width: 40
             ) {
                 Text(
-                    content: "Question Prompt"
+                    content: format!("{}", props.prompt),
+                )
+                TextInput(
+                    placeholder: format!("{}", props.placeholder),
                 )
             }
         }
