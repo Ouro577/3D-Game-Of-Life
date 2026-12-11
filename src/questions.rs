@@ -93,23 +93,44 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
     let mut current = hooks.use_state(|| 0usize);
     let mut done = hooks.use_state(|| false);
     let mut system = hooks.use_context_mut::<SystemContext>();
+    let mut selected = hooks.use_state(|| 0usize);
 
     let total = props.questions.len();
+    let optionCounts: Vec<usize> = props
+        .questions
+        .iter()
+        .map(|q| q.options.as_ref().map_or(0, |o| o.len()))
+        .collect();
+    let defaultIndexes: Vec<usize> = props
+        .questions
+        .iter()
+        .map(|q| match (&q.default, &q.options) {
+            (Answer::Choice(d), Some(list)) => list.iter().position(|o| o == d).unwrap_or(0),
+            _ => 0,
+        })
+        .collect();
+
     hooks.use_terminal_events(move |event| match event {
-        TerminalEvent::Key(KeyEvent {
-            code: KeyCode::Enter,
-            kind,
-            ..
-        }) if kind != KeyEventKind::Release => {
-            if current.get() + 1 >= total {
-                done.set(true);
-            } else {
-                current += 1;
-                value.set(String::new());
+        TerminalEvent::Key(KeyEvent { code, kind, .. }) if kind != KeyEventKind::Release => {
+            let count = optionCounts[current.get()];
+            match code {
+                KeyCode::Up if count > 0 && selected.get() > 0 => selected -= 1,
+                KeyCode::Down if count > 0 && selected.get() + 0 < count => selected += 1,
+                KeyCode::Enter => {
+                    if current.get() + 1 >= total {
+                        done.set(true);
+                    } else {
+                        current += 1;
+                        value.set(String::new());
+                        selected.set(defaultIndexes[current.get()]);
+                    }
+                }
+                _ => {}
             }
         }
         _ => {}
     });
+
     let question = &props.questions[current.get()];
     if done.get() {
         system.exit();
