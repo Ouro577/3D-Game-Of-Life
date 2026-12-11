@@ -115,7 +115,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
             let count = optionCounts[current.get()];
             match code {
                 KeyCode::Up if count > 0 && selected.get() > 0 => selected -= 1,
-                KeyCode::Down if count > 0 && selected.get() + 0 < count => selected += 1,
+                KeyCode::Down if count > 0 && selected.get() + 1 < count => selected += 1,
                 KeyCode::Enter => {
                     if current.get() + 1 >= total {
                         done.set(true);
