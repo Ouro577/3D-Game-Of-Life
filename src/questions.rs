@@ -1,20 +1,67 @@
 use iocraft::prelude::*;
 
-enum AnswerType {
-    Number,
-    Color,
-    Choice,
+enum Answer {
+    Number(i32),
+    Color(String),
+    Choice(u16),
 }
 
 struct Question {
     header: String,
     prompt: String,
-    default: String,
-    answerType: AnswerType,
+    default: Answer,
+    options: Option<Vec<u16>>,
+}
+pub fn askQuestions() {
+    let questions = vec![
+        Question {
+            header: "Dimensions".to_string(),
+            prompt:
+                "Enter the width of the world (The width of the world is -x to 0 to +x, enter x): "
+                    .to_string(),
+            default: Answer::Number(10),
+            options: None,
+        },
+        Question {
+            header: "Dimensions".to_string(),
+            prompt:
+                "Enter the height of the world (The height of the world is -y to 0 to +y, enter y): "
+                    .to_string(),
+            default: Answer::Number(10),
+            options: None,
+        },
+        Question {
+            header: "Dimensions".to_string(),
+            prompt:
+                "Enter the depth of the world (The depth of the world is -z to 0 to +z, enter z): "
+                    .to_string(),
+            default: Answer::Number(10),
+            options: None,
+        },
+        Question {
+            header: "Appearance".to_string(),
+            prompt: "Enter the color of Alive Cells ('White', 'Red', 'Black'): ".to_string(),
+            default: Answer::Color("White".to_string()),
+            options: None,
+        },
+        Question {
+            header: "Appearance".to_string(),
+            prompt: "Enter the color of the Background ('Black', 'Blue', 'White'): ".to_string(),
+            default: Answer::Color("Black".to_string()),
+            options: None,
+        },
+        Question {
+            header: "Rules".to_string(),
+            prompt: "Choose the rule set. Different rules give different behavior:\n ".to_string(),
+            default: Answer::Choice(4555),
+            options: Some(vec![4555, 5766, 5655, 6855]),
+        }
+    ];
+    smol::block_on(element!(questionsScreen).fullscreen()).unwrap();
 }
 
 #[component]
-fn Screen(mut hooks: Hooks) -> impl Into<AnyElement<'static>> {
+fn questionsScreen(mut hooks: Hooks) -> impl Into<AnyElement<'static>> {
     let (width, height) = hooks.use_terminal_size();
     element! {
         View(
@@ -43,8 +90,4 @@ fn Screen(mut hooks: Hooks) -> impl Into<AnyElement<'static>> {
         }
 
     }
-}
-
-pub fn askQuestions() {
-    smol::block_on(element!(Screen).fullscreen()).unwrap();
 }
