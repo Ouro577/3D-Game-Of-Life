@@ -12,6 +12,18 @@ struct Question {
     default: Answer,
     options: Option<Vec<u16>>,
 }
+
+pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
+    match (
+        alive.to_lowercase().as_str(),
+        background.to_lowercase().as_str(),
+    ) {
+        ("white", "black") | ("black", "white") => (99, 99, 99),
+        ("white", "blue") => (116, 163, 255),
+        _ => (128, 128, 128),
+    }
+}
+
 pub fn askQuestions() {
     let questions = vec![
         Question {
