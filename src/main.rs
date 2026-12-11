@@ -26,7 +26,10 @@ mod world;
 
 mod setup;
 // setup::setup()
+//
 
-fn main() {
-    setup::setup();
-}
+mod screen;
+
+mod questions;
+
+fn main() {}
