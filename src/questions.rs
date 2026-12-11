@@ -6,7 +6,7 @@ enum Answer {
     Choice(u16),
 }
 
-struct Question {
+pub struct Question {
     header: String,
     prompt: String,
     default: Answer,
@@ -25,7 +25,7 @@ pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
     }
 }
 
-pub fn askQuestions() {
+pub fn buildQuestions() -> Vec<Question> {
     let questions = vec![
         Question {
             header: "Dimensions".to_string(),
@@ -76,6 +76,10 @@ pub fn askQuestions() {
             placeholder: " Eg: 4555".to_string(),
         },
     ];
+    return questions;
+}
+
+pub fn askQuestions(questions: Vec<Question>) {
     smol::block_on(element!(questionsScreen(questions: questions)).fullscreen()).unwrap();
 }
 
@@ -92,7 +96,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
     let mut value = hooks.use_state(|| String::new());
     let mut current = hooks.use_state(|| 0usize);
     let mut done = hooks.use_state(|| false);
-    let mut system = hooks.use_context_mut::<SystemContext>();
+    let system = hooks.use_context_mut::<SystemContext>();
     let mut selected = hooks.use_state(|| 0usize);
 
     let total = props.questions.len();
