@@ -101,6 +101,7 @@ struct ScreenProps {
 #[component]
 fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElement<'static>> {
     let (width, height) = hooks.use_terminal_size();
+    let mut value = hooks.use_state(|| String::new());
     element! {
         View(
             width: width,
@@ -126,9 +127,20 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 Text(
                     content: format!("{}", props.prompt),
                 )
-                TextInput(
-                    placeholder: format!("{}", props.placeholder),
-                )
+                View(height: 1) {
+                    TextInput(
+                        has_focus: true,
+                        value: value.to_string(),
+                        on_change: move |v| value.set(v),
+                    )
+                    #(if value.to_string().is_empty() {
+                        Some(element! {
+                            View(position: Position::Absolute) {
+                                Text(content: props.placeholder.clone(), color: Color::DarkGrey)
+                            }
+                        })
+                    } else { None})
+                }
             }
         }
 
