@@ -147,7 +147,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
             padding: 3,
         ) {
             Text(
-                content: format!("{} | {} of {}", question.header, current, total),
+                content: format!("{} | {} of {}", question.header, current.get() + 1, total),
                 color: Color::White,
                 weight: Weight::Bold,
             )
@@ -161,32 +161,35 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 Text(
                     content: format!("{}", question.prompt),
                 )
-                View(
-                    height: 3,
-                    border_style: BorderStyle::Round,
-                    border_color: Color::White,
-                    margin: 1,
-                    flex_direction: FlexDirection::Column,
-                ) {
-                    TextInput(
-                        has_focus: true,
-                        value: value.to_string(),
-                        on_change: move |v| value.set(v),
-                    )
-
-                    #(if value.to_string().is_empty() {
-                        Some(element! {
-                            View(position: Position::Absolute) {
-                                Text(content: question.placeholder.clone(), color: Color::DarkGrey)
-                            }
-                        })
-                    } else { None })
-                }
+                #(if question.options.is_none() {
+                    Some(element! {
+                        View(
+                            height: 3,
+                            border_style: BorderStyle::Round,
+                            border_color: Color::White,
+                            margin: 1,
+                            flex_direction: FlexDirection::Column,
+                        ) {
+                            TextInput(
+                                has_focus: true,
+                                value: value.to_string(),
+                                on_change: move |v| value.set(v),
+                            )
+                            #(if value.to_string().is_empty() {
+                                Some(element! {
+                                    View(position: Position::Absolute) {
+                                        Text(content: question.placeholder.clone(), color: Color::DarkGrey)
+                                    }
+                                })
+                            } else { None })
+                        }
+                    })
+                } else { None })
                 #(if let Some(list) = &question.options {
                     Some(element! {
                         View(flex_direction: FlexDirection::Column) {
-                            #(list.iter().map(|option| {
-                                let isDefault = matches!(&question.default, Answer::Choice(d) if d == option);
+                            #(list.iter().enumerate().map(|(i, option)| {
+                                let isDefault = i == selected.get();
                                 let marker = if isDefault { ">" } else { "-" };
                                 let color = if isDefault { Color::Red } else { Color::White };
 
