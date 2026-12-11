@@ -34,7 +34,7 @@ pub fn askQuestions() {
                     .to_string(),
             default: Answer::Number(10),
             options: None,
-            placeholder: "10".to_string(),
+            placeholder: " 10".to_string(),
         },
         Question {
             header: "Dimensions".to_string(),
@@ -43,7 +43,7 @@ pub fn askQuestions() {
                     .to_string(),
             default: Answer::Number(10),
             options: None,
-            placeholder: "10".to_string(),
+            placeholder: " 10".to_string(),
         },
         Question {
             header: "Dimensions".to_string(),
@@ -52,28 +52,28 @@ pub fn askQuestions() {
                     .to_string(),
             default: Answer::Number(10),
             options: None,
-            placeholder: "10".to_string(),
+            placeholder: " 10".to_string(),
         },
         Question {
             header: "Appearance".to_string(),
             prompt: "Enter the color of Alive Cells ('White', 'Red', 'Black')".to_string(),
             default: Answer::Color("White".to_string()),
             options: None,
-            placeholder: "Eg: White".to_string(),
+            placeholder: " Eg: White".to_string(),
         },
         Question {
             header: "Appearance".to_string(),
             prompt: "Enter the color of the Background ('Black', 'Blue', 'White')".to_string(),
             default: Answer::Color("Black".to_string()),
             options: None,
-            placeholder: "Eg: Black".to_string(),
+            placeholder: " Eg: Black".to_string(),
         },
         Question {
             header: "Rules".to_string(),
             prompt: "Choose the rule set. Different rules give different behavior".to_string(),
             default: Answer::Choice(4555),
             options: Some(vec![4555, 5766, 5655, 6855]),
-            placeholder: "Eg: 4555".to_string(),
+            placeholder: " Eg: 4555".to_string(),
         },
     ];
     smol::block_on(
@@ -102,6 +102,29 @@ struct ScreenProps {
 fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElement<'static>> {
     let (width, height) = hooks.use_terminal_size();
     let mut value = hooks.use_state(|| String::new());
+    let mut current = hooks.use_state(|| props.current);
+    let mut done = hooks.use_state(|| false);
+    let mut system = hooks.use_context_mut::<SystemContext>();
+
+    let total = props.total;
+    hooks.use_terminal_events(move |event| match event {
+        TerminalEvent::Key(KeyEvent {
+            code: KeyCode::Enter,
+            kind,
+            ..
+        }) if kind != KeyEventKind::Release => {
+            if current.get() >= total {
+                done.set(true)
+            } else {
+                current += 1;
+            }
+        }
+        _ => {}
+    });
+    if done.get() {
+        system.exit();
+    }
+
     element! {
         View(
             width: width,
@@ -113,7 +136,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
             padding: 3,
         ) {
             Text(
-                content: format!("{} | {} of {}", props.header, props.current, props.total),
+                content: format!("{} | {} of {}", props.header, current, props.total),
                 color: Color::White,
                 weight: Weight::Bold,
             )
@@ -121,25 +144,31 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 border_style: BorderStyle::Round,
                 border_color: Color::White,
                 flex_direction: FlexDirection::Column,
-                padding: 1,
+                padding: 2,
                 width: 40
             ) {
                 Text(
                     content: format!("{}", props.prompt),
                 )
-                View(height: 1) {
+                View(
+                    height: 3,
+                    border_style: BorderStyle::Round,
+                    border_color: Color::White,
+                    margin: 1,
+                ) {
                     TextInput(
                         has_focus: true,
                         value: value.to_string(),
                         on_change: move |v| value.set(v),
                     )
+
                     #(if value.to_string().is_empty() {
                         Some(element! {
                             View(position: Position::Absolute) {
                                 Text(content: props.placeholder.clone(), color: Color::DarkGrey)
                             }
                         })
-                    } else { None})
+                    } else { None })
                 }
             }
         }
