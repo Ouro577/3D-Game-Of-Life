@@ -76,51 +76,41 @@ pub fn askQuestions() {
             placeholder: " Eg: 4555".to_string(),
         },
     ];
-    smol::block_on(
-        element!(questionsScreen(
-            header: questions[0].header.clone(),
-            prompt: questions[0].prompt.clone(),
-            placeholder: questions[0].placeholder.clone(),
-            current: 1,
-            total: questions.len() as i32,
-        ))
-        .fullscreen(),
-    )
-    .unwrap();
+    smol::block_on(element!(questionsScreen(questions: questions)).fullscreen()).unwrap();
 }
 
 #[derive(Default, Props)]
 struct ScreenProps {
-    header: String,
-    prompt: String,
-    current: i32,
-    total: i32,
-    placeholder: String,
+    questions: Vec<Question>,
 }
 
 #[component]
 fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElement<'static>> {
+    // React-like syntax below:
+
     let (width, height) = hooks.use_terminal_size();
     let mut value = hooks.use_state(|| String::new());
-    let mut current = hooks.use_state(|| props.current);
+    let mut current = hooks.use_state(|| 0usize);
     let mut done = hooks.use_state(|| false);
     let mut system = hooks.use_context_mut::<SystemContext>();
 
-    let total = props.total;
+    let total = props.questions.len();
     hooks.use_terminal_events(move |event| match event {
         TerminalEvent::Key(KeyEvent {
             code: KeyCode::Enter,
             kind,
             ..
         }) if kind != KeyEventKind::Release => {
-            if current.get() >= total {
-                done.set(true)
+            if current.get() + 1 >= total {
+                done.set(true);
             } else {
                 current += 1;
+                value.set(String::new());
             }
         }
         _ => {}
     });
+    let question = &props.questions[current.get()];
     if done.get() {
         system.exit();
     }
@@ -136,7 +126,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
             padding: 3,
         ) {
             Text(
-                content: format!("{} | {} of {}", props.header, current, props.total),
+                content: format!("{} | {} of {}", question.header, current, total),
                 color: Color::White,
                 weight: Weight::Bold,
             )
@@ -148,13 +138,14 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 width: 40
             ) {
                 Text(
-                    content: format!("{}", props.prompt),
+                    content: format!("{}", question.prompt),
                 )
                 View(
                     height: 3,
                     border_style: BorderStyle::Round,
                     border_color: Color::White,
                     margin: 1,
+                    flex_direction: FlexDirection::Column,
                 ) {
                     TextInput(
                         has_focus: true,
@@ -165,11 +156,26 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     #(if value.to_string().is_empty() {
                         Some(element! {
                             View(position: Position::Absolute) {
-                                Text(content: props.placeholder.clone(), color: Color::DarkGrey)
+                                Text(content: question.placeholder.clone(), color: Color::DarkGrey)
                             }
                         })
                     } else { None })
                 }
+                #(if let Some(list) = &question.options {
+                    Some(element! {
+                        View(flex_direction: FlexDirection::Column) {
+                            #(list.iter().map(|option| {
+                                let isDefault = matches!(&question.default, Answer::Choice(d) if d == option);
+                                let marker = if isDefault { ">" } else { "-" };
+                                let color = if isDefault { Color::Red } else { Color::White };
+
+                                element! {
+                                    Text(content: format!("{} {}", marker, option), color: color)
+                                }
+                            }))
+                        }
+                    })
+                } else { None })
             }
         }
 
