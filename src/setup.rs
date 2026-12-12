@@ -31,11 +31,13 @@ pub fn setup() -> World {
 
     let borderColor = world::borderColor(&aliveColor, &backgroundColor);
 
-    World::new(
+    let mut world = World::new(
         rules,
         [(-x, -y, -z), (x, y, z)],
         aliveColor,
         backgroundColor,
         borderColor,
-    )
+    );
+    world.fillStart(&answers[6], &answers[5]);
+    world
 }
