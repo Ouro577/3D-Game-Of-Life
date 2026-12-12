@@ -89,6 +89,22 @@ pub fn buildQuestions() -> Vec<Question> {
             placeholder: "".to_string(),
             exclude: None,
         },
+        Question {
+            header: "Starting Cells".to_string(),
+            prompt:
+                "Choose the starting cells. Different starting cells give WAY different outcomes"
+                    .to_string(),
+            default: Answer::Choice("Glider"),
+            options: Some(vec![
+                "Glider",
+                "Oscillator",
+                "Center blob",
+                "Random",
+                "Cube",
+            ]),
+            placeholder: "".to_string(),
+            exclude: None,
+        },
     ];
     return questions;
 }
