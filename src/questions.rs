@@ -15,17 +15,6 @@ pub struct Question {
     exclude: Option<usize>,
 }
 
-pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
-    match (
-        alive.to_lowercase().as_str(),
-        background.to_lowercase().as_str(),
-    ) {
-        ("white", "black") | ("black", "white") => (99, 99, 99),
-        ("white", "blue") => (116, 163, 255),
-        _ => (128, 128, 128),
-    }
-}
-
 pub fn buildQuestions() -> Vec<Question> {
     let questions = vec![
         Question {
@@ -72,7 +61,7 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Light Blue",
                 "Lavender",
             ]),
-            placeholder: " Eg: White".to_string(),
+            placeholder: "".to_string(),
             exclude: None,
         },
         Question {
@@ -89,7 +78,7 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Light Blue",
                 "Lavender",
             ]),
-            placeholder: " Eg: Black".to_string(),
+            placeholder: "".to_string(),
             exclude: Some(3), // Index counts from 0, so its 3 and not 4
         },
         Question {
@@ -97,14 +86,14 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt: "Choose the rule set. Different rules give different behavior".to_string(),
             default: Answer::Choice("4555"),
             options: Some(vec!["4555", "5766", "5655", "6855"]),
-            placeholder: " Eg: 4555".to_string(),
+            placeholder: "".to_string(),
             exclude: None,
         },
     ];
     return questions;
 }
 
-pub fn visibleOptions(
+fn visibleOptions(
     options: &Vec<&'static str>,
     exclude: Option<usize>,
     answers: &Vec<String>,
@@ -148,20 +137,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
     let mut error = hooks.use_state(|| String::new());
 
     let total = props.questions.len();
-    let optionCounts: Vec<usize> = props
-        .questions
-        .iter()
-        .map(|q| q.options.as_ref().map_or(0, |o| o.len()))
-        .collect();
-    let defaultIndexes: Vec<usize> = props
-        .questions
-        .iter()
-        .map(|q| match (&q.default, &q.options) {
-            (Answer::Choice(d), Some(list)) => list.iter().position(|o| o == d).unwrap_or(0),
-            _ => 0,
-        })
-        .collect();
-    let default: Vec<String> = props
+    let defaultTexts: Vec<String> = props
         .questions
         .iter()
         .map(|q| match &q.default {
@@ -203,7 +179,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     let answer = if let Some(list) = &visible {
                         list[selected.get()].to_string()
                     } else if value.to_string().is_empty() {
-                        default[i].clone()
+                        defaultTexts[i].clone()
                     } else {
                         value.to_string()
                     };
@@ -267,7 +243,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 width: 40
             ) {
                 Text(
-                    content: format!("{}", question.prompt),
+                    content: question.prompt.clone(),
                 )
                 #(if question.options.is_none() {
                     Some(element! {
@@ -314,9 +290,9 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     Some(element! {
                         View(flex_direction: FlexDirection::Column) {
                             #(list.iter().enumerate().map(|(i, option)| {
-                                let isDefault = i == selected.get();
-                                let marker = if isDefault { ">" } else { "-" };
-                                let color = if isDefault { Color::Red } else { Color::White };
+                                let isSelected = i == selected.get();
+                                let marker = if isSelected { ">" } else { "-" };
+                                let color = if isSelected { Color::Red } else { Color::White };
 
                                 element! {
                                     Text(content: format!("{} {}", marker, option), color: color)
