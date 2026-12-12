@@ -89,7 +89,6 @@ pub fn startShape(layout: &str, rule: &str) -> Vec<Cell> {
         ],
         ("Oscillator", "5655") => vec![(0, 0, 0), (0, 0, 1), (0, 1, 1), (0, 2, 0), (0, 2, 1)],
         ("Oscillator", "6855") => vec![(0, 0, 0), (0, 1, 0), (1, 1, 0), (2, 0, 0), (2, 1, 0)],
-        // no glider found for 5655 yet, so use its oscillator
         ("Glider", "5655") => startShape("Oscillator", "5655"),
         _ => vec![],
     }
