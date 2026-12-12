@@ -208,6 +208,14 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 Text(
                     content: format!("{}", question.prompt),
                 )
+                #(if question.options.is_none() {
+                    Some(element! {
+                        Text(
+                            content: "clicking enter without pressing any key will use the default value".to_string(),
+                            color: Color::DarkGrey,
+                        )
+                    })
+                } else { None })
                 #(if !error.to_string().is_empty() {
                     Some(element! {
                         Text(
