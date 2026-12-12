@@ -106,6 +106,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
     let mut done = hooks.use_state(|| false);
     let system = hooks.use_context_mut::<SystemContext>();
     let mut selected = hooks.use_state(|| 0usize);
+    let mut error = hooks.use_state(|| String::new());
 
     let total = props.questions.len();
     let optionCounts: Vec<usize> = props
@@ -157,8 +158,11 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                         value.to_string()
                     };
                     if isNumber[i] && !answer.parse::<i32>().is_ok_and(|n| n > 0) {
+                        error.set("Please enter a valid positive number".to_string());
+                        value.set(String::new());
                         return;
                     }
+                    error.set(String::new());
                     answers.lock().unwrap().push(answer);
                     if current.get() + 1 >= total {
                         done.set(true);
@@ -204,6 +208,14 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 Text(
                     content: format!("{}", question.prompt),
                 )
+                #(if !error.to_string().is_empty() {
+                    Some(element! {
+                        Text(
+                            content: error.to_string(),
+                            color: Color::Red
+                        )
+                    })
+                } else { None })
                 #(if question.options.is_none() {
                     Some(element! {
                         View(
