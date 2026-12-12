@@ -98,7 +98,7 @@ pub fn buildQuestions() -> Vec<Question> {
             options: Some(vec![
                 "Glider",
                 "Oscillator",
-                "Center blob",
+                "Center Blob",
                 "Random",
                 "Cube",
             ]),
