@@ -3,15 +3,14 @@ use std::sync::{Arc, Mutex};
 
 enum Answer {
     Number(i32),
-    Color(String),
-    Choice(u16),
+    Choice(&'static str),
 }
 
 pub struct Question {
     header: String,
     prompt: String,
     default: Answer,
-    options: Option<Vec<u16>>,
+    options: Option<Vec<&'static str>>,
     placeholder: String,
 }
 
@@ -57,23 +56,41 @@ pub fn buildQuestions() -> Vec<Question> {
         },
         Question {
             header: "Appearance".to_string(),
-            prompt: "Enter the color of Alive Cells ('White', 'Red', 'Black')".to_string(),
-            default: Answer::Color("White".to_string()),
-            options: None,
+            prompt: "Choose the color of Alive Cells".to_string(),
+            default: Answer::Choice("White"),
+            options: Some(vec![
+                "White",
+                "Red",
+                "Black",
+                "Blue",
+                "Green",
+                "Pink",
+                "Light Blue",
+                "Lavender",
+            ]),
             placeholder: " Eg: White".to_string(),
         },
         Question {
             header: "Appearance".to_string(),
-            prompt: "Enter the color of the Background ('Black', 'Blue', 'White')".to_string(),
-            default: Answer::Color("Black".to_string()),
-            options: None,
+            prompt: "Choose the color of the Background ('Black', 'Blue', 'White')".to_string(),
+            default: Answer::Choice("Black"),
+            options: Some(vec![
+                "White",
+                "Red",
+                "Black",
+                "Blue",
+                "Green",
+                "Pink",
+                "Light Blue",
+                "Lavender",
+            ]),
             placeholder: " Eg: Black".to_string(),
         },
         Question {
             header: "Rules".to_string(),
             prompt: "Choose the rule set. Different rules give different behavior".to_string(),
-            default: Answer::Choice(4555),
-            options: Some(vec![4555, 5766, 5655, 6855]),
+            default: Answer::Choice("4555"),
+            options: Some(vec!["4555", "5766", "5655", "6855"]),
             placeholder: " Eg: 4555".to_string(),
         },
     ];
@@ -127,12 +144,10 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
         .iter()
         .map(|q| match &q.default {
             Answer::Number(number) => number.to_string(),
-            // yes i put "verySecretColor" just as a joke, its just color
-            Answer::Color(verySecretColor) => verySecretColor.clone(),
             Answer::Choice(choice) => choice.to_string(),
         })
         .collect();
-    let optionLists: Vec<Option<Vec<u16>>> =
+    let optionLists: Vec<Option<Vec<&'static str>>> =
         props.questions.iter().map(|q| q.options.clone()).collect();
     let isNumber: Vec<bool> = props
         .questions
@@ -162,6 +177,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                         value.set(String::new());
                         return;
                     }
+                  
                     error.set(String::new());
                     answers.lock().unwrap().push(answer);
                     if current.get() + 1 >= total {
