@@ -1,4 +1,5 @@
 use iocraft::prelude::*;
+use std::sync::{Arc, Mutex};
 
 enum Answer {
     Number(i32),
@@ -79,13 +80,20 @@ pub fn buildQuestions() -> Vec<Question> {
     return questions;
 }
 
-pub fn askQuestions(questions: Vec<Question>) {
-    smol::block_on(element!(questionsScreen(questions: questions)).fullscreen()).unwrap();
+pub fn askQuestions(questions: Vec<Question>) -> Vec<String> {
+    let answers = Arc::new(Mutex::new(Vec::new()));
+    smol::block_on(
+        element!(questionsScreen(questions: questions, answers: answers.clone())).fullscreen(),
+    )
+    .unwrap();
+    let result = answers.lock().unwrap().clone();
+    result
 }
 
 #[derive(Default, Props)]
 struct ScreenProps {
     questions: Vec<Question>,
+    answers: Arc<Mutex<Vec<String>>>,
 }
 
 #[component]
@@ -113,6 +121,19 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
             _ => 0,
         })
         .collect();
+    let default: Vec<String> = props
+        .questions
+        .iter()
+        .map(|q| match &q.default {
+            Answer::Number(number) => number.to_string(),
+            // yes i put "verySecretColor" just as a joke, its just color
+            Answer::Color(verySecretColor) => verySecretColor.clone(),
+            Answer::Choice(choice) => choice.to_string(),
+        })
+        .collect();
+    let optionLists: Vec<Option<Vec<u16>>> =
+        props.questions.iter().map(|q| q.options.clone()).collect();
+    let answers = props.answers.clone();
 
     hooks.use_terminal_events(move |event| match event {
         TerminalEvent::Key(KeyEvent { code, kind, .. }) if kind != KeyEventKind::Release => {
@@ -121,6 +142,15 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 KeyCode::Up if count > 0 && selected.get() > 0 => selected -= 1,
                 KeyCode::Down if count > 0 && selected.get() + 1 < count => selected += 1,
                 KeyCode::Enter => {
+                    let i = current.get();
+                    let answer = if let Some(list) = &optionLists[i] {
+                        list[selected.get()].to_string()
+                    } else if value.to_string().is_empty() {
+                        default[i].clone()
+                    } else {
+                        value.to_string()
+                    };
+                    answers.lock().unwrap().push(answer);
                     if current.get() + 1 >= total {
                         done.set(true);
                     } else {
