@@ -12,6 +12,7 @@ pub struct Question {
     default: Answer,
     options: Option<Vec<&'static str>>,
     placeholder: String,
+    exclude: Option<usize>,
 }
 
 pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
@@ -35,6 +36,7 @@ pub fn buildQuestions() -> Vec<Question> {
             default: Answer::Number(10),
             options: None,
             placeholder: " 10".to_string(),
+            exclude: None,
         },
         Question {
             header: "Dimensions".to_string(),
@@ -44,6 +46,7 @@ pub fn buildQuestions() -> Vec<Question> {
             default: Answer::Number(10),
             options: None,
             placeholder: " 10".to_string(),
+            exclude: None,
         },
         Question {
             header: "Dimensions".to_string(),
@@ -53,10 +56,11 @@ pub fn buildQuestions() -> Vec<Question> {
             default: Answer::Number(10),
             options: None,
             placeholder: " 10".to_string(),
+            exclude: None,
         },
         Question {
             header: "Appearance".to_string(),
-            prompt: "Choose the color of Alive Cells".to_string(),
+            prompt: "Choose the color of Alive Cells: ".to_string(),
             default: Answer::Choice("White"),
             options: Some(vec![
                 "White",
@@ -69,10 +73,11 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Lavender",
             ]),
             placeholder: " Eg: White".to_string(),
+            exclude: None,
         },
         Question {
             header: "Appearance".to_string(),
-            prompt: "Choose the color of the Background ('Black', 'Blue', 'White')".to_string(),
+            prompt: "Choose the color of the Background: ".to_string(),
             default: Answer::Choice("Black"),
             options: Some(vec![
                 "White",
@@ -85,6 +90,7 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Lavender",
             ]),
             placeholder: " Eg: Black".to_string(),
+            exclude: Some(3), // Index counts from 0, so its 3 and not 4
         },
         Question {
             header: "Rules".to_string(),
@@ -92,9 +98,25 @@ pub fn buildQuestions() -> Vec<Question> {
             default: Answer::Choice("4555"),
             options: Some(vec!["4555", "5766", "5655", "6855"]),
             placeholder: " Eg: 4555".to_string(),
+            exclude: None,
         },
     ];
     return questions;
+}
+
+pub fn visibleOptions(
+    options: &Vec<&'static str>,
+    exclude: Option<usize>,
+    answers: &Vec<String>,
+) -> Vec<&'static str> {
+    options
+        .iter()
+        .filter(|option| match exclude {
+            Some(j) => answers.get(j).map_or(true, |answer| answer != *option),
+            None => true,
+        })
+        .cloned()
+        .collect()
 }
 
 pub fn askQuestions(questions: Vec<Question>) -> Vec<String> {
@@ -154,18 +176,31 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
         .iter()
         .map(|q| matches!(q.default, Answer::Number(_)))
         .collect();
+    let excludes: Vec<Option<usize>> = props.questions.iter().map(|q| q.exclude).collect();
+    let defaults: Vec<Option<&'static str>> = props
+        .questions
+        .iter()
+        .map(|q| match q.default {
+            Answer::Choice(c) => Some(c),
+            _ => None,
+        })
+        .collect();
+    let shownAnswers: Vec<String> = props.answers.lock().unwrap().clone();
     let answers = props.answers.clone();
 
     hooks.use_terminal_events(move |event| match event {
         TerminalEvent::Key(KeyEvent { code, kind, .. }) if kind != KeyEventKind::Release => {
-            let count = optionCounts[current.get()];
+            let i = current.get();
+            let visible = optionLists[i]
+                .as_ref()
+                .map(|list| visibleOptions(list, excludes[i], &answers.lock().unwrap()));
+            let count = visible.as_ref().map_or(0, |v| v.len());
+
             match code {
                 KeyCode::Up if count > 0 && selected.get() > 0 => selected -= 1,
                 KeyCode::Down if count > 0 && selected.get() + 1 < count => selected += 1,
                 KeyCode::Enter => {
-                    let i = current.get();
-
-                    let answer = if let Some(list) = &optionLists[i] {
+                    let answer = if let Some(list) = &visible {
                         list[selected.get()].to_string()
                     } else if value.to_string().is_empty() {
                         default[i].clone()
@@ -177,7 +212,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                         value.set(String::new());
                         return;
                     }
-                  
+
                     error.set(String::new());
                     answers.lock().unwrap().push(answer);
                     if current.get() + 1 >= total {
@@ -185,7 +220,17 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     } else {
                         current += 1;
                         value.set(String::new());
-                        selected.set(defaultIndexes[current.get()]);
+                        let next = current.get();
+                        let index = match (&defaults[next], &optionLists[next]) {
+                            (Some(d), Some(list)) => {
+                                visibleOptions(list, excludes[next], &answers.lock().unwrap())
+                                    .iter()
+                                    .position(|o| o == d)
+                                    .unwrap_or(0)
+                            }
+                            _ => 0,
+                        };
+                        selected.set(index);
                     }
                 }
                 _ => {}
@@ -264,7 +309,8 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                         }
                     })
                 } else { None })
-                #(if let Some(list) = &question.options {
+                #(if let Some(all) = &question.options {
+                    let list = visibleOptions(all, question.exclude, &shownAnswers);
                     Some(element! {
                         View(flex_direction: FlexDirection::Column) {
                             #(list.iter().enumerate().map(|(i, option)| {
