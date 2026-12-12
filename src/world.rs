@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 pub type Cell = (i32, i32, i32);
 
 pub struct Rule {
@@ -18,6 +16,20 @@ pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
     }
 }
 
+pub fn colorRGB(name: &str) -> (u8, u8, u8) {
+    match name.to_lowercase().as_str() {
+        "white" => (255, 255, 255),
+        "red" => (220, 40, 40),
+        "black" => (0, 0, 0),
+        "blue" => (40, 80, 220),
+        "green" => (40, 180, 70),
+        "pink" => (255, 120, 200),
+        "light blue" => (120, 200, 255),
+        "lavender" => (190, 160, 255),
+        _ => (128, 128, 128),
+    }
+}
+
 pub struct World {
     pub offsets: Vec<Cell>,
     pub width: usize,
@@ -28,7 +40,6 @@ pub struct World {
     pub aliveColor: String,
     pub backgroundColor: String,
     pub aliveCells: Vec<u8>,
-    pub renderedCells: HashSet<Cell>,
     pub borderColor: (u8, u8, u8),
 }
 
@@ -65,7 +76,6 @@ impl World {
             aliveColor,
             backgroundColor,
             aliveCells: vec![0; width * height * depth],
-            renderedCells: HashSet::new(),
             borderColor,
         }
     }
