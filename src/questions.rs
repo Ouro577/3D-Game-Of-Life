@@ -133,6 +133,11 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
         .collect();
     let optionLists: Vec<Option<Vec<u16>>> =
         props.questions.iter().map(|q| q.options.clone()).collect();
+    let isNumber: Vec<bool> = props
+        .questions
+        .iter()
+        .map(|q| matches!(q.default, Answer::Number(_)))
+        .collect();
     let answers = props.answers.clone();
 
     hooks.use_terminal_events(move |event| match event {
@@ -143,6 +148,7 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 KeyCode::Down if count > 0 && selected.get() + 1 < count => selected += 1,
                 KeyCode::Enter => {
                     let i = current.get();
+
                     let answer = if let Some(list) = &optionLists[i] {
                         list[selected.get()].to_string()
                     } else if value.to_string().is_empty() {
@@ -150,6 +156,9 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     } else {
                         value.to_string()
                     };
+                    if isNumber[i] && !answer.parse::<i32>().is_ok_and(|n| n > 0) {
+                        return;
+                    }
                     answers.lock().unwrap().push(answer);
                     if current.get() + 1 >= total {
                         done.set(true);
