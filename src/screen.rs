@@ -1,5 +1,6 @@
-use crossterm::event::{self, Event, KeyCode};
-use opentui_rust::{Renderer, RendererOptions};
+use crate::world::{self, World};
+use crossterm::event::{self, Event, KeyCode, KeyEventKind};
+use opentui_rust::{Renderer, RendererOptions, Rgba, Style};
 
 pub fn startScreen() -> Renderer {
     let (cols, rows) = crossterm::terminal::size().unwrap();
@@ -21,10 +22,51 @@ pub fn clearScreen(renderer: &mut Renderer) {
 pub fn waitForSpecificKey(specificKeyChar: char, action: impl FnOnce()) {
     loop {
         if let Event::Key(key) = event::read().unwrap() {
-            if key.code == KeyCode::Char(specificKeyChar) {
+            if key.code == KeyCode::Char(specificKeyChar) && key.kind != KeyEventKind::Release {
                 action();
                 break;
             }
         }
     }
+}
+
+pub fn drawLayer(renderer: &mut Renderer, world: &World, z: usize) {
+    let alive: (u8, u8, u8) = world::colorRGB(&world.aliveColor);
+    let background: (u8, u8, u8) = world::colorRGB(&world.backgroundColor);
+
+    let alive = Rgba::from_rgb_u8(alive.0, alive.1, alive.2);
+    let background = Rgba::from_rgb_u8(background.0, background.1, background.2);
+    let border = Rgba::from_rgb_u8(
+        world.borderColor.0,
+        world.borderColor.1,
+        world.borderColor.2,
+    );
+
+    let buffer = renderer.buffer();
+    buffer.clear(Rgba::from_rgb_u8(0, 0, 0));
+    buffer.fill_rect(
+        0,
+        0,
+        (world.width * 2 + 4) as u32,
+        (world.height + 2) as u32,
+        border,
+    );
+
+    for x in 0..world.width {
+        for y in 0..world.height {
+            let i = (x * world.height + y) * world.depth + z;
+            let color = if world.aliveCells[i] == 1 {
+                alive
+            } else {
+                background
+            };
+            buffer.fill_rect((x * 2 + 2) as u32, (y + 1) as u32, 2, 1, color);
+        }
+    }
+    buffer.draw_text(
+        0,
+        (world.height + 2) as u32,
+        &format!("layer: {}/{} (up/down: layer, q: quit)", z + 1, world.depth),
+        Style::fg(Rgba::from_rgb_u8(255, 255, 255)),
+    );
 }
