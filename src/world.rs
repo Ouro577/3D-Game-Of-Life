@@ -7,6 +7,17 @@ pub struct Rule {
     pub survival: [i32; 2],
 }
 
+pub fn borderColor(alive: &str, background: &str) -> (u8, u8, u8) {
+    match (
+        alive.to_lowercase().as_str(),
+        background.to_lowercase().as_str(),
+    ) {
+        ("white", "black") | ("black", "white") => (99, 99, 99),
+        ("white", "blue") => (116, 163, 255),
+        _ => (128, 128, 128),
+    }
+}
+
 pub struct World {
     pub offsets: Vec<Cell>,
     pub width: usize,
@@ -18,7 +29,7 @@ pub struct World {
     pub backgroundColor: String,
     pub aliveCells: Vec<u8>,
     pub renderedCells: HashSet<Cell>,
-    pub borderColor: String,
+    pub borderColor: (u8, u8, u8),
 }
 
 impl World {
@@ -27,7 +38,7 @@ impl World {
         dimensions: [Cell; 2],
         aliveColor: String,
         backgroundColor: String,
-        borderColor: String,
+        borderColor: (u8, u8, u8),
     ) -> Self {
         let width = (dimensions[1].0 - dimensions[0].0 + 1) as usize;
         let height = (dimensions[1].1 - dimensions[0].1 + 1) as usize;
