@@ -218,4 +218,62 @@ impl World {
         }
         self.aliveCells = next;
     }
+
+    pub fn fillStart(&mut self, layout: &str, rule: &str) {
+        let shape = startShape(layout, rule);
+        if !shape.is_empty() {
+            for (x, y, z) in shape {
+                let cell = (
+                    x + self.dimensions[0].0 + self.width as i32 / 2 - 1,
+                    y + self.dimensions[0].1 + self.height as i32 / 2 - 1,
+                    z + self.dimensions[0].2 + self.depth as i32 / 2 - 1,
+                );
+
+                if self.inBounds(&cell) {
+                    let i = self.index(&cell);
+                    self.aliveCells[i] = 1;
+                }
+            }
+            return;
+        }
+
+        let mut seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos() as u64
+            | 1;
+
+        let mut random = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % 100) as u32
+        };
+
+        let (cellX, cellY, cellZ) = (self.width / 2, self.height / 2, self.depth / 2);
+        let radius = (self.width.min(self.height).min(self.depth) / 4).max(1) as i32;
+
+        for x in 0..self.width {
+            for y in 0..self.height {
+                for z in 0..self.depth {
+                    let (dx, dy, dz) = (
+                        x as i32 - cellX as i32,
+                        y as i32 - cellY as i32,
+                        z as i32 - cellZ as i32,
+                    );
+
+                    let alive = match layout {
+                        "Random" => random() < 50,
+                        "Center Blob" => {
+                            dx * dx + dy * dy + dz * dz <= radius * radius && random() < 35
+                        }
+                        "Cube" => dx.abs() <= 1 && dy.abs() <= 1 && dz.abs() <= 1,
+                        _ => false,
+                    };
+                    let i = (x * self.height + y) * self.depth + z;
+                    self.aliveCells[i] = alive as u8;
+                }
+            }
+        }
+    }
 }
