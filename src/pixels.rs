@@ -114,8 +114,8 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                     let s: Vec<(f32, f32, f32)> = p.iter().map(|c| toScreen(*c)).collect();
                     fillTriangle(
                         s[0],
+                        s[1],
                         s[2],
-                        s[3],
                         shade,
                         &mut color,
                         &mut depthBuffer,
@@ -134,6 +134,55 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                     );
                 }
             }
+        }
+    }
+
+    let (fw, fh, fd) = (w as f32, h as f32, d as f32);
+    let corners = [
+        (0., 0., 0.),
+        (fw, 0., 0.),
+        (0., fh, 0.),
+        (0., 0., fd),
+        (fw, fh, 0.),
+        (fw, 0., fd),
+        (0., fh, fd),
+        (fw, fh, fd),
+    ];
+
+    for a in corners.iter() {
+        for b in corners.iter() {
+            let differences = (a.0 != b.0) as i32 + (a.1 != b.1) as i32 + (a.2 != b.2) as i32;
+            if differences != 1 {
+                continue;
+            }
+            let (sa, sb) = (toScreen(toCamera(*a)), toScreen(toCamera(*b)));
+            let steps = ((sb.0 - sa.0).abs().max((sb.1 - sa.1).abs()) as usize).max(1);
+            for t in 0..=steps {
+                let k = t as f32 / steps as f32;
+                let (x, y, z) = (
+                    sa.0 + (sb.0 - sa.0) * k,
+                    sa.1 + (sb.1 - sa.1) * k,
+                    sa.2 + (sb.2 - sa.2) * k,
+                );
+                if x < 0.0 || y < 0.0 || x >= pw as f32 || y >= ph as f32 {
+                    continue;
+                }
+                let i = y as usize * pw + x as usize;
+                if z < depthBuffer[i] {
+                    color[i] = border;
+                }
+            }
+        }
+    }
+
+    let buffer = renderer.buffer();
+    for row in 0..rows as usize {
+        for column in 0..pw {
+            let top = color[(row * 2) * pw + column];
+            let bottom = color[(row * 2 + 1) * pw + column];
+            let style = Style::fg(Rgba::from_rgb_u8(top.0, top.1, top.2))
+                .with_bg(Rgba::from_rgb_u8(bottom.0, bottom.1, bottom.2));
+            buffer.draw_text(column as u32, row as u32, "▀", style)
         }
     }
 }
