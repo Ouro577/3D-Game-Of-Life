@@ -92,7 +92,15 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World) {
 
     let (w, h, d) = (world.width as i32, world.height as i32, world.depth as i32);
 
-    let project = |x: i32, y: i32, z: i32| (d * 2 + (x - z) * 2, h + (x + z) / 2 - y);
+    let (columns, rows) = renderer.size();
+
+    let pictureWidth = (w + d) * 2;
+    let pictureHeight = (w + d) / 2 + h + 1;
+
+    let originX = (columns as i32 - pictureWidth) / 2 + d * 2;
+    let originY = (rows as i32 - pictureHeight) / 2 + h;
+
+    let project = |x: i32, y: i32, z: i32| (originX + (x - z) * 2, originY + (x + z) / 2 - y);
 
     let buffer = renderer.buffer();
     buffer.clear(Rgba::from_rgb_u8(background.0, background.1, background.2));
