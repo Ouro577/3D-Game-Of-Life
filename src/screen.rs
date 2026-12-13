@@ -71,7 +71,7 @@ pub fn renderLayer(renderer: &mut Renderer, world: &World, z: usize) {
     );
 }
 
-pub fn renderWorld(renderer: &mut Renderer, world: &World) {
+pub fn renderWorld(renderer: &mut Renderer, world: &World, rotation: i32) {
     let alive = world::colorRGB(&world.aliveColor);
     let background = world::colorRGB(&world.backgroundColor);
     let border = Rgba::from_rgb_u8(
@@ -100,6 +100,19 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World) {
     let originX = (columns as i32 - pictureWidth) / 2 + d * 2;
     let originY = (rows as i32 - pictureHeight) / 2 + h;
 
+    let turn = |x: i32, z: i32| match rotation.rem_euclid(4) {
+        0 => (x, z),
+        1 => (z, w - 1 - x),
+        2 => (w - 1 - x, d - 1 - z),
+        _ => (d - 1 - z, x),
+    };
+
+    let (sw, sd) = if rotation.rem_euclid(2) == 0 {
+        (w, d)
+    } else {
+        (d, w)
+    };
+
     let project = |x: i32, y: i32, z: i32| (originX + (x - z) * 2, originY + (x + z) / 2 - y);
 
     let buffer = renderer.buffer();
@@ -107,13 +120,13 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World) {
 
     let corners = [
         (0, 0, 0),
-        (w - 1, 0, 0),
+        (sw - 1, 0, 0),
         (0, h - 1, 0),
-        (0, 0, d - 1),
-        (w - 1, h - 1, 0),
-        (w - 1, 0, d - 1),
-        (0, h - 1, d - 1),
-        (w - 1, h - 1, d - 1),
+        (0, 0, sd - 1),
+        (sw - 1, h - 1, 0),
+        (sw - 1, 0, sd - 1),
+        (0, h - 1, sd - 1),
+        (sw - 1, h - 1, sd - 1),
     ];
 
     for a in corners {
@@ -145,14 +158,15 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World) {
         for y in 0..h {
             for z in 0..d {
                 if world.aliveCells[((x * h + y) * d + z) as usize] == 1 {
-                    cells.push((x, y, z));
+                    let (tx, tz) = turn(x, z);
+                    cells.push((tx, y, tz));
                 }
             }
         }
     }
     cells.sort_by_key(|&(x, y, z)| (x + z, y));
 
-    let farthest = (w + d - 2).max(1) as f32;
+    let farthest = (sw + sd - 2).max(1) as f32;
 
     for (x, y, z) in cells {
         let (c, r) = project(x, y, z);
