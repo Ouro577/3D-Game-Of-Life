@@ -8,6 +8,7 @@ enum Answer {
 pub struct Question {
     header: String,
     prompt: String,
+    slider: bool,
     default: Answer,
     options: Option<Vec<&'static str>>,
     exclude: Option<usize>,
@@ -20,6 +21,7 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Enter the width of the world (The width of the world is -x to 0 to +x, enter x)"
                     .to_string(),
+            slider: true,
             default: Answer::Choice("10"),
             options: Some(vec!["10", "20", "40", "80", "150", "200"]),
             exclude: None,
@@ -29,6 +31,7 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Enter the height of the world (The height of the world is -y to 0 to +y, enter y)"
                     .to_string(),
+            slider: true,
             default: Answer::Choice("10"),
             options: Some(vec!["10", "20", "40", "80", "150", "200"]),
             exclude: None,
@@ -38,6 +41,7 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Enter the depth of the world (The depth of the world is -z to 0 to +z, enter z)"
                     .to_string(),
+            slider: true,
             default: Answer::Choice("10"),
             options: Some(vec!["10", "20", "40", "80", "150", "200"]),
             exclude: None,
@@ -45,6 +49,7 @@ pub fn buildQuestions() -> Vec<Question> {
         Question {
             header: "Appearance".to_string(),
             prompt: "Choose the color of Alive Cells: ".to_string(),
+            slider: false,
             default: Answer::Choice("White"),
             options: Some(vec![
                 "White",
@@ -61,6 +66,7 @@ pub fn buildQuestions() -> Vec<Question> {
         Question {
             header: "Appearance".to_string(),
             prompt: "Choose the color of the Background: ".to_string(),
+            slider: false,
             default: Answer::Choice("Black"),
             options: Some(vec![
                 "White",
@@ -77,6 +83,7 @@ pub fn buildQuestions() -> Vec<Question> {
         Question {
             header: "Rules".to_string(),
             prompt: "Choose the rule set. Different rules give different behavior".to_string(),
+            slider: false,
             default: Answer::Choice("4555"),
             options: Some(vec!["4555", "5766", "5655", "6855"]),
             exclude: None,
@@ -86,6 +93,7 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Choose the starting cells. Different starting cells give WAY different outcomes"
                     .to_string(),
+            slider: false,
             default: Answer::Choice("Glider"),
             options: Some(vec![
                 "Glider",
@@ -176,6 +184,8 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
             match code {
                 KeyCode::Up if count > 0 && selected.get() > 0 => selected -= 1,
                 KeyCode::Down if count > 0 && selected.get() + 1 < count => selected += 1,
+                KeyCode::Left if count > 0 && selected.get() > 0 => selected -= 1,
+                KeyCode::Right if count > 0 && selected.get() + 1 < count => selected += 1,
                 KeyCode::Enter => {
                     let answer = if let Some(list) = &visible {
                         list[selected.get()].to_string()
@@ -249,7 +259,27 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                         )
                     })
                 } else { None })
-                #(if let Some(all) = &question.options {
+                #(if question.slider {
+                    let list = question.options.clone().unwrap_or_default();
+                    let gap = 4;
+                    let dots: Vec<String> = list.iter().enumerate().map(|(i, _)| if i == selected.get() { "●".to_string() } else { "○".to_string() }).collect();
+                    let line = format!(" {}", dots.join(&"─".to_string().repeat(gap)));
+                    let mut labels = String::new();
+                    for (i, option) in list.iter().enumerate() {
+                        let dotColumn = 1 + i * (gap + 1);
+                        let start = dotColumn.saturating_sub(option.len() / 2);
+                        while labels.chars().count() < start { labels.push(' '); }
+                        labels.push_str(option);
+                    }
+                    Some(element! {
+                        View(flex_direction: FlexDirection::Column, margin_top: 1) {
+                            Text(content: line, color: Color::Red)
+                            Text(content: labels, color: Color::White)
+                            Text(content: "<-/-> to change".to_string(), color: Color::DarkGrey)
+                        }
+                    })
+                } else { None })
+                #(if let (false, Some(all)) = (question.slider, &question.options) {
                     let list = visibleOptions(all, question.exclude, &shownAnswers);
                     Some(element! {
                         View(flex_direction: FlexDirection::Column) {
@@ -266,6 +296,10 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     })
                 } else { None })
             }
+        Text(
+            content: "Enter to confirm".to_string(),
+            color: Color::DarkGrey,
+        )
         }
 
     }
