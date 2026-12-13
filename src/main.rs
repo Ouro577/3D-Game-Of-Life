@@ -44,6 +44,16 @@ mod questions;
 // questions::buildQuestions() -> Vec<Question>
 // questions::askQuestions(questions: Vec<Question>) -> Vec<String>
 
+mod ascii;
+// ascii::renderCubes(renderer, world, rotation, size)
+
+mod flat;
+// flat::renderLayer(renderer, world, z)
+// flat::renderWorld(renderer, world, rotation)
+
+mod pixels;
+// pixels::renderPixels(renderer, world, yaw, pitch, zoom)
+
 fn main() {
     let mut world = setup::setup();
 
@@ -56,9 +66,9 @@ fn main() {
 
     loop {
         if zoom == 0 {
-            screen::renderWorld(&mut renderer, &world, rotation);
+            flat::renderWorld(&mut renderer, &world, rotation);
         } else {
-            screen::renderCubes(&mut renderer, &world, rotation, zoom);
+            ascii::renderCubes(&mut renderer, &world, rotation, zoom);
         }
         renderer.present().unwrap();
 
