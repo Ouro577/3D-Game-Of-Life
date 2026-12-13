@@ -105,6 +105,7 @@ pub struct World {
     pub backgroundColor: String,
     pub aliveCells: Vec<u8>,
     pub borderColor: (u8, u8, u8),
+    pub outlines: bool,
 }
 
 impl World {
@@ -131,6 +132,7 @@ impl World {
         }
 
         Self {
+            outlines: true,
             offsets,
             width,
             height,
