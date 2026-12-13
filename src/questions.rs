@@ -272,9 +272,11 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                         labels.push_str(option);
                     }
                     Some(element! {
-                        View(flex_direction: FlexDirection::Column, margin_top: 1) {
-                            Text(content: line, color: Color::Red)
-                            Text(content: labels, color: Color::White)
+                        View(flex_direction: FlexDirection::Column, margin_top: 1, align_items: AlignItems::Center) {
+                            View(flex_direction: FlexDirection::Column) {
+                                Text(content: line, color: Color::Red)
+                                Text(content: labels, color: Color::White)
+                            }
                             Text(content: "<-/-> to change".to_string(), color: Color::DarkGrey)
                         }
                     })
