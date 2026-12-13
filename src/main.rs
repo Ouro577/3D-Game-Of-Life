@@ -47,40 +47,20 @@ mod questions;
 fn main() {
     let mut world = setup::setup();
 
-    for cell in [
-        (0, 0, 0),
-        (1, 0, 0),
-        (0, 1, 0),
-        (1, 1, 0),
-        (0, 0, 1),
-        (1, 0, 1),
-        (0, 1, 1),
-        (1, 1, 1),
-        (2, 0, 0),
-        (0, 2, 0),
-    ] {
-        world.flipCell(cell).unwrap();
-    }
-
     let mut renderer = screen::startScreen();
     crossterm::terminal::enable_raw_mode().unwrap();
 
-    let mut layer = world.depth / 2;
+    let mut rotation = 0;
     let mut lastStep = Instant::now();
 
     loop {
-        screen::drawLayer(&mut renderer, &world, layer);
+        screen::renderWorld(&mut renderer, &world);
         renderer.present().unwrap();
 
         if event::poll(Duration::from_millis(50)).unwrap() {
             if let Event::Key(key) = event::read().unwrap() {
-                if key.kind != KeyEventKind::Release {
-                    match key.code {
-                        KeyCode::Up if layer + 1 < world.depth => layer += 1,
-                        KeyCode::Down if layer > 0 => layer -= 1,
-                        KeyCode::Char('q') => break,
-                        _ => {}
-                    }
+                if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q') {
+                    break;
                 }
             }
         }
