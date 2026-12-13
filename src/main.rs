@@ -60,27 +60,25 @@ fn main() {
     let mut renderer = screen::startScreen();
     crossterm::terminal::enable_raw_mode().unwrap();
 
-    let mut rotation = 0;
-    let mut zoom: usize = 0;
+    let mut yaw: f32 = 0.6;
+    let mut pitch: f32 = 0.45;
+    let mut zoom: f32 = 1.0;
     let mut lastStep = Instant::now();
 
     loop {
-        if zoom == 0 {
-            flat::renderWorld(&mut renderer, &world, rotation);
-        } else {
-            ascii::renderCubes(&mut renderer, &world, rotation, zoom);
-        }
+        pixels::renderPixels(&mut renderer, &world, yaw, pitch, zoom);
         renderer.present().unwrap();
 
-        if event::poll(Duration::from_millis(50)).unwrap() {
+        if event::poll(Duration::from_millis(30)).unwrap() {
             if let Event::Key(key) = event::read().unwrap() {
                 if key.kind != KeyEventKind::Release {
                     match key.code {
-                        KeyCode::Left => rotation -= 1,
-                        KeyCode::Right => rotation += 1,
-                        KeyCode::Char('+') | KeyCode::Char('=') if zoom < 4 => zoom += 1,
-                        KeyCode::Char('-') if zoom > 0 => zoom -= 1,
-
+                        KeyCode::Left => yaw -= 0.12,
+                        KeyCode::Right => yaw += 0.12,
+                        KeyCode::Up => pitch = (pitch + 0.08).min(1.5),
+                        KeyCode::Down => pitch = (pitch - 0.08).max(-1.5),
+                        KeyCode::Char('+') | KeyCode::Char('=') => zoom = (zoom * 1.15).min(6.0),
+                        KeyCode::Char('-') | KeyCode::Char('_') => zoom = (zoom / 1.15).max(0.3),
                         KeyCode::Char('q') => break,
                         _ => {}
                     }
