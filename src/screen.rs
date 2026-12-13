@@ -75,12 +75,53 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World) {
     let alive = world::colorRGB(&world.aliveColor);
     let alive = Rgba::from_rgb_u8(alive.0, alive.1, alive.2);
 
+    let border = Rgba::from_rgb_u8(
+        world.borderColor.0,
+        world.borderColor.1,
+        world.borderColor.2,
+    );
+
     let (w, h, d) = (world.width as i32, world.height as i32, world.depth as i32);
 
     let project = |x: i32, y: i32, z: i32| (d * 2 + (x - z) * 2, h + (x + z) / 2 - y);
 
     let buffer = renderer.buffer();
     buffer.clear(Rgba::from_rgb_u8(0, 0, 0));
+
+    let corners = [
+        (0, 0, 0),
+        (w - 1, 0, 0),
+        (0, h - 1, 0),
+        (0, 0, d - 1),
+        (w - 1, h - 1, 0),
+        (w - 1, 0, d - 1),
+        (0, h - 1, d - 1),
+        (w - 1, h - 1, d - 1),
+    ];
+
+    for a in corners {
+        for b in corners {
+            let differences = (a.0 != b.0) as i32 + (a.1 != b.1) as i32 + (a.2 != b.2) as i32;
+            if differences != 1 {
+                continue;
+            }
+            let steps = (b.0 - a.0)
+                .abs()
+                .max((b.1 - a.1).abs())
+                .max((b.2 - a.2).abs());
+            for t in 0..=steps {
+                let (c, r) = project(
+                    a.0 + (b.0 - a.0) * t / steps,
+                    a.1 + (b.1 - a.1) * t / steps,
+                    a.2 + (b.2 - a.2) * t / steps,
+                );
+
+                if c >= 0 && r >= 0 {
+                    buffer.fill_rect(c as u32, r as u32, 2, 1, border);
+                }
+            }
+        }
+    }
 
     for x in 0..w {
         for y in 0..h {
