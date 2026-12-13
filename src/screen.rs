@@ -74,11 +74,20 @@ pub fn renderLayer(renderer: &mut Renderer, world: &World, z: usize) {
 pub fn renderWorld(renderer: &mut Renderer, world: &World, rotation: i32) {
     let alive = world::colorRGB(&world.aliveColor);
     let background = world::colorRGB(&world.backgroundColor);
-    let border = Rgba::from_rgb_u8(
-        world.borderColor.0,
-        world.borderColor.1,
-        world.borderColor.2,
-    );
+
+    let plane = |amount: f32| {
+        let mix = |a: u8, b: u8| (b as f32 + (a as f32 - b as f32) * amount) as u8;
+        let c = world.borderColor;
+
+        Rgba::from_rgb_u8(
+            mix(c.0, background.0),
+            mix(c.1, background.1),
+            mix(c.2, background.2),
+        )
+    };
+
+    let floor = plane(0.35);
+    let wall = plane(0.2);
 
     let shade = |brightness: f32, fog: f32| {
         let mix = |a: u8, b: u8| (b as f32 + (a as f32 * brightness - b as f32) * fog) as u8;
@@ -91,15 +100,11 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World, rotation: i32) {
     };
 
     let (w, h, d) = (world.width as i32, world.height as i32, world.depth as i32);
-
-    let (columns, rows) = renderer.size();
-
-    let pictureWidth = (w + d) * 2;
-    let pictureHeight = (w + d) / 2 + h + 1;
-
-    let originX = (columns as i32 - pictureWidth) / 2 + d * 2;
-    let originY = (rows as i32 - pictureHeight) / 2 + h;
-
+    let (sw, sd) = if rotation.rem_euclid(2) == 0 {
+        (w, d)
+    } else {
+        (d, w)
+    };
     let turn = |x: i32, z: i32| match rotation.rem_euclid(4) {
         0 => (x, z),
         1 => (z, w - 1 - x),
@@ -107,48 +112,33 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World, rotation: i32) {
         _ => (d - 1 - z, x),
     };
 
-    let (sw, sd) = if rotation.rem_euclid(2) == 0 {
-        (w, d)
-    } else {
-        (d, w)
-    };
+    let (columns, rows) = renderer.size();
 
-    let project = |x: i32, y: i32, z: i32| (originX + (x - z) * 2, originY + (x + z) / 2 - y);
+    let pictureWidth = sw * 2 + sd;
+    let pictureHeight = h + sd / 2;
+
+    let originX = (columns as i32 - pictureWidth) / 2;
+    let originY = (rows as i32 - pictureHeight) / 2 + pictureHeight;
+
+    let project = |x: i32, y: i32, z: i32| (originX + x * 2 + z, originY - y - z / 2);
 
     let buffer = renderer.buffer();
     buffer.clear(Rgba::from_rgb_u8(background.0, background.1, background.2));
 
-    let corners = [
-        (0, 0, 0),
-        (sw - 1, 0, 0),
-        (0, h - 1, 0),
-        (0, 0, sd - 1),
-        (sw - 1, h - 1, 0),
-        (sw - 1, 0, sd - 1),
-        (0, h - 1, sd - 1),
-        (sw - 1, h - 1, sd - 1),
-    ];
-
-    for a in corners {
-        for b in corners {
-            let differences = (a.0 != b.0) as i32 + (a.1 != b.1) as i32 + (a.2 != b.2) as i32;
-            if differences != 1 {
-                continue;
+    for x in 0..sw {
+        for y in 0..h {
+            let (c, r) = project(x, y, sd);
+            if c >= 0 && r >= 0 {
+                buffer.fill_rect(c as u32, r as u32, 2, 1, wall);
             }
-            let steps = (b.0 - a.0)
-                .abs()
-                .max((b.1 - a.1).abs())
-                .max((b.2 - a.2).abs());
-            for t in 0..=steps {
-                let (c, r) = project(
-                    a.0 + (b.0 - a.0) * t / steps,
-                    a.1 + (b.1 - a.1) * t / steps,
-                    a.2 + (b.2 - a.2) * t / steps,
-                );
+        }
+    }
 
-                if c >= 0 && r >= 0 {
-                    buffer.fill_rect(c as u32, r as u32, 2, 1, border);
-                }
+    for x in 0..sw {
+        for z in 0..sd {
+            let (c, r) = project(x, -1, z);
+            if c >= 0 && r >= 0 {
+                buffer.fill_rect(c as u32, r as u32, 2, 1, floor);
             }
         }
     }
@@ -164,18 +154,18 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World, rotation: i32) {
             }
         }
     }
-    cells.sort_by_key(|&(x, y, z)| (x + z, y));
+    cells.sort_by_key(|&(x, y, z)| (-z, y, x));
 
-    let farthest = (sw + sd - 2).max(1) as f32;
+    let farthest = (sd - 1).max(1) as f32;
 
     for (x, y, z) in cells {
         let (c, r) = project(x, y, z);
         if c < 0 || r < 1 {
             continue;
         }
-        let fog = 0.35 + 0.65 * (x + z) as f32 / farthest;
-        buffer.fill_rect(c as u32, (r - 1) as u32, 2, 1, shade(1.0, fog));
-        buffer.fill_rect(c as u32, r as u32, 1, 1, shade(0.7, fog));
-        buffer.fill_rect(c as u32 + 1, r as u32, 1, 1, shade(0.45, fog));
+        let fog = 1.0 - 0.6 * z as f32 / farthest;
+        buffer.fill_rect(c as u32, r as u32, 2, 1, shade(0.85, fog));
+        buffer.fill_rect(c as u32 + 2, r as u32, 1, 1, shade(0.5, fog));
+        buffer.fill_rect(c as u32 + 1, (r - 1) as u32, 2, 1, shade(1.0, fog));
     }
 }
