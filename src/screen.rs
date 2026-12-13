@@ -73,8 +73,12 @@ pub fn renderLayer(renderer: &mut Renderer, world: &World, z: usize) {
 
 pub fn renderWorld(renderer: &mut Renderer, world: &World) {
     let alive = world::colorRGB(&world.aliveColor);
-    let alive = Rgba::from_rgb_u8(alive.0, alive.1, alive.2);
-
+    let top = Rgba::from_rgb_u8(alive.0, alive.1, alive.2);
+    let side = Rgba::from_rgb_u8(
+        (alive.0 as u16 * 6 / 10) as u8,
+        (alive.1 as u16 * 6 / 10) as u8,
+        (alive.2 as u16 * 6 / 10) as u8,
+    );
     let border = Rgba::from_rgb_u8(
         world.borderColor.0,
         world.borderColor.1,
@@ -123,17 +127,23 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World) {
         }
     }
 
+    let mut cells = Vec::new();
     for x in 0..w {
         for y in 0..h {
             for z in 0..d {
-                if world.aliveCells[((x * h + y) * d + z) as usize] == 0 {
-                    continue;
-                }
-                let (c, r) = project(x, y, z);
-                if c >= 0 && r >= 0 {
-                    buffer.fill_rect(c as u32, r as u32, 2, 1, alive);
+                if world.aliveCells[((x * h + y) * d + z) as usize] == 1 {
+                    cells.push((x, y, z));
                 }
             }
         }
+    }
+    cells.sort_by_key(|&(x, y, z)| (x + z, y));
+    for (x, y, z) in cells {
+        let (c, r) = project(x, y, z);
+        if c < 0 || r < 1 {
+            continue;
+        }
+        buffer.fill_rect(c as u32, (r - 1) as u32, 2, 1, top);
+        buffer.fill_rect(c as u32, r as u32, 2, 1, side);
     }
 }
