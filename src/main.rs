@@ -51,10 +51,15 @@ fn main() {
     crossterm::terminal::enable_raw_mode().unwrap();
 
     let mut rotation = 0;
+    let mut zoom: usize = 0;
     let mut lastStep = Instant::now();
 
     loop {
-        screen::renderWorld(&mut renderer, &world, rotation);
+        if zoom == 0 {
+            screen::renderWorld(&mut renderer, &world, rotation);
+        } else {
+            screen::renderCubes(&mut renderer, &world, rotation, zoom);
+        }
         renderer.present().unwrap();
 
         if event::poll(Duration::from_millis(50)).unwrap() {
@@ -63,6 +68,9 @@ fn main() {
                     match key.code {
                         KeyCode::Left => rotation -= 1,
                         KeyCode::Right => rotation += 1,
+                        KeyCode::Char('+') | KeyCode::Char('=') if zoom < 4 => zoom += 1,
+                        KeyCode::Char('-') if zoom > 0 => zoom -= 1,
+
                         KeyCode::Char('q') => break,
                         _ => {}
                     }
