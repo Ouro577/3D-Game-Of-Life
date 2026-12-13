@@ -96,7 +96,7 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
 
                     let brightness = 0.35
                         + 0.65
-                            * (normal.0 * light.0 + normal.1 * light.1 + normal.2 + light.2)
+                            * (normal.0 * light.0 + normal.1 * light.1 + normal.2 * light.2)
                                 .max(0.0);
 
                     let fog = 1.0 - 0.55 * ((p[0].2 - near) / (far - near)).clamp(0.0, 1.0);
@@ -114,8 +114,8 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                     let s: Vec<(f32, f32, f32)> = p.iter().map(|c| toScreen(*c)).collect();
                     fillTriangle(
                         s[0],
-                        s[1],
                         s[2],
+                        s[3],
                         shade,
                         &mut color,
                         &mut depthBuffer,
@@ -124,8 +124,8 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                     );
                     fillTriangle(
                         s[0],
-                        s[1],
                         s[2],
+                        s[3],
                         shade,
                         &mut color,
                         &mut depthBuffer,
