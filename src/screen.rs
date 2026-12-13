@@ -30,7 +30,7 @@ pub fn waitForSpecificKey(specificKeyChar: char, action: impl FnOnce()) {
     }
 }
 
-pub fn drawLayer(renderer: &mut Renderer, world: &World, z: usize) {
+pub fn renderLayer(renderer: &mut Renderer, world: &World, z: usize) {
     let alive: (u8, u8, u8) = world::colorRGB(&world.aliveColor);
     let background: (u8, u8, u8) = world::colorRGB(&world.backgroundColor);
 
@@ -69,4 +69,30 @@ pub fn drawLayer(renderer: &mut Renderer, world: &World, z: usize) {
         &format!("layer: {}/{} (up/down: layer, q: quit)", z + 1, world.depth),
         Style::fg(Rgba::from_rgb_u8(255, 255, 255)),
     );
+}
+
+pub fn renderWorld(renderer: &mut Renderer, world: &World) {
+    let alive = world::colorRGB(&world.aliveColor);
+    let alive = Rgba::from_rgb_u8(alive.0, alive.1, alive.2);
+
+    let (w, h, d) = (world.width as i32, world.height as i32, world.depth as i32);
+
+    let project = |x: i32, y: i32, z: i32| (d * 2 + (x - z) * 2, h + (x + z) / 2 - y);
+
+    let buffer = renderer.buffer();
+    buffer.clear(Rgba::from_rgb_u8(0, 0, 0));
+
+    for x in 0..w {
+        for y in 0..h {
+            for z in 0..d {
+                if world.aliveCells[((x * h + y) * d + z) as usize] == 0 {
+                    continue;
+                }
+                let (c, r) = project(x, y, z);
+                if c >= 0 && r >= 0 {
+                    buffer.fill_rect(c as u32, r as u32, 2, 1, alive);
+                }
+            }
+        }
+    }
 }
