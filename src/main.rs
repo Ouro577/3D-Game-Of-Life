@@ -54,13 +54,18 @@ fn main() {
     let mut lastStep = Instant::now();
 
     loop {
-        screen::renderWorld(&mut renderer, &world);
+        screen::renderWorld(&mut renderer, &world, rotation);
         renderer.present().unwrap();
 
         if event::poll(Duration::from_millis(50)).unwrap() {
             if let Event::Key(key) = event::read().unwrap() {
-                if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q') {
-                    break;
+                if key.kind != KeyEventKind::Release {
+                    match key.code {
+                        KeyCode::Left => rotation -= 1,
+                        KeyCode::Right => rotation += 1,
+                        KeyCode::Char('q') => break,
+                        _ => {}
+                    }
                 }
             }
         }
