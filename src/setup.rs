@@ -39,5 +39,6 @@ pub fn setup() -> World {
         borderColor,
     );
     world.fillStart(&answers[6], &answers[5]);
+    world.outlines = answers[7] == "On";
     world
 }
