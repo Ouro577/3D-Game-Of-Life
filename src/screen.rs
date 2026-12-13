@@ -169,3 +169,48 @@ pub fn renderWorld(renderer: &mut Renderer, world: &World, rotation: i32) {
         buffer.fill_rect(c as u32 + 1, (r - 1) as u32, 2, 1, shade(1.0, fog));
     }
 }
+
+fn makeCube(frontWidth: usize, frontHeight: usize, depth: usize) -> (Vec<Vec<char>>, Vec<(usize, usize)>) {
+    let width = frontWidth + depth + 1;
+    let height = frontHeight + depth + 1;
+    let mut grid = vec![vec![' '; width]; height];
+    let mut spans = Vec::new();
+
+    for row in 0..height {
+        let from = depth.saturating_sub(row);
+        let to = if row <= frontHeight { frontWidth + depth } else { frontWidth + depth - (row - frontHeight) };
+        spans.push((from, to));
+    }
+
+    for column in depth..=depth + frontWidth {
+        grid[0][column] = '-';
+    }
+
+    for row in 0..=frontHeight {
+        grid[row][depth + frontWidth] = '|';
+    }
+
+    for k in 1..depth {
+        grid[depth - k][k] = '/';
+        grid[depth - k][frontWidth + k] = '/';
+        grid[depth + frontHeight - k][frontWidth + k] = '/'
+    }
+
+    for column in 0..=frontWidth {
+        grid[depth][column] = '-';
+        grid[depth + frontHeight][column] = '-';
+    }
+    for row in depth..=depth + frontHeight {
+        grid[row][0] = '|';
+        grid[row][frontWidth] = '|';
+    }
+
+    for (row, column) in [
+        (0, depth), (0, depth + frontHeight), (frontHeight, depth + frontWidth),
+        (depth, 0), (depth, frontWidth), (depth + frontHeight, 0), (depth + frontHeight, frontWidth),
+    ] {
+        grid[row][column] = '+';
+    }
+    (grid, spans)
+}
+
