@@ -29,6 +29,115 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
         let f = scale * distance / c.2;
         (pw as f32 / 2.0 + c.0 * f, ph as f32 / 2.0 - c.1 * f, c.2)
     };
+
+    let isAlive = |x: i32, y: i32, z: i32| {
+        x >= 0
+            && y >= 0
+            && z >= 0
+            && x < w
+            && y < h
+            && z < d
+            && world.aliveCells[((x * h + y) * d + z) as usize] == 1
+    };
+
+    let faces: [((i32, i32, i32), [(f32, f32, f32); 4]); 6] = [
+        (
+            (1, 0, 0),
+            [(1., 0., 0.), (1., 1., 0.), (1., 1., 1.), (1., 0., 1.)],
+        ),
+        (
+            (-1, 0, 0),
+            [(0., 0., 0.), (0., 0., 1.), (0., 1., 1.), (0., 1., 0.)],
+        ),
+        (
+            (0, 1, 0),
+            [(0., 1., 0.), (0., 1., 1.), (1., 1., 1.), (1., 1., 0.)],
+        ),
+        (
+            (0, -1, 0),
+            [(0., 0., 0.), (1., 0., 0.), (1., 0., 1.), (0., 0., 1.)],
+        ),
+        (
+            (0, 0, 1),
+            [(0., 0., 1.), (1., 0., 1.), (1., 1., 1.), (0., 1., 1.)],
+        ),
+        (
+            (0, 0, -1),
+            [(0., 0., 0.), (0., 1., 0.), (1., 1., 0.), (1., 0., 0.)],
+        ),
+    ];
+    let light = (-0.4f32, 0.8f32, -0.45f32);
+    let near = distance - biggest;
+    let far = distance + biggest;
+
+    for x in 0..w {
+        for y in 0..h {
+            for z in 0..d {
+                if !isAlive(x, y, z) {
+                    continue;
+                }
+                for (direction, corners) in faces.iter() {
+                    if isAlive(x + direction.0, y + direction.1, z + direction.2) {
+                        continue;
+                    }
+                    let normal = toCamera((
+                        center.0 + direction.0 as f32,
+                        center.1 + direction.1 as f32,
+                        center.2 + direction.2 as f32,
+                    ));
+                    let normal = (normal.0, normal.1, normal.2 - distance);
+                    let p: Vec<(f32, f32, f32)> = corners
+                        .iter()
+                        .map(|c| toCamera((x as f32 + c.0, y as f32 + c.1, z as f32 + c.2)))
+                        .collect();
+                    if normal.0 * p[0].0 + normal.1 * p[0].1 + normal.2 * p[0].2 >= 0.0 {
+                        continue;
+                    }
+
+                    let brightness = 0.35
+                        + 0.65
+                            * (normal.0 * light.0 + normal.1 * light.1 + normal.2 + light.2)
+                                .max(0.0);
+
+                    let fog = 1.0 - 0.55 * ((p[0].2 - near) / (far - near)).clamp(0.0, 1.0);
+                    let mix = |a: u8, b: u8| {
+                        (b as f32 + (a as f32 * brightness - b as f32) * fog).clamp(0.0, 255.0)
+                            as u8
+                    };
+
+                    let shade = (
+                        mix(alive.0, background.0),
+                        mix(alive.1, background.1),
+                        mix(alive.2, background.2),
+                    );
+
+                    let s: Vec<(f32, f32, f32)> = p.iter().map(|c| toScreen(*c)).collect();
+                    fillTriangle(
+                        s[0],
+                        s[1],
+                        s[2],
+                        shade,
+                        &mut color,
+                        &mut depthBuffer,
+                        pw,
+                        ph,
+                    );
+                    fillTriangle(
+                        s[0],
+                        s[1],
+                        s[2],
+                        shade,
+                        &mut color,
+                        &mut depthBuffer,
+                        pw,
+                        ph,
+                    );
+                }
+            }
+        }
+    }
+}
+
 fn fillTriangle(
     a: (f32, f32, f32),
     b: (f32, f32, f32),
