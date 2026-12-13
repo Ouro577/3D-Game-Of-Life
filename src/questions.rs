@@ -104,6 +104,14 @@ pub fn buildQuestions() -> Vec<Question> {
             ]),
             exclude: None,
         },
+        Question {
+            header: "Cells outlines".to_string(),
+            prompt: "Choose if you want dark outlines around every cell".to_string(),
+            slider: false,
+            default: Answer::Choice("On"),
+            options: Some(vec!["On", "Off"]),
+            exclude: None,
+        },
     ];
     return questions;
 }
