@@ -2,7 +2,6 @@ use iocraft::prelude::*;
 use std::sync::{Arc, Mutex};
 
 enum Answer {
-    Number(i32),
     Choice(&'static str),
 }
 
@@ -11,7 +10,6 @@ pub struct Question {
     prompt: String,
     default: Answer,
     options: Option<Vec<&'static str>>,
-    placeholder: String,
     exclude: Option<usize>,
 }
 
@@ -22,9 +20,8 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Enter the width of the world (The width of the world is -x to 0 to +x, enter x)"
                     .to_string(),
-            default: Answer::Number(10),
-            options: None,
-            placeholder: " 10".to_string(),
+            default: Answer::Choice("10"),
+            options: Some(vec!["10", "20", "40", "80", "150", "200"]),
             exclude: None,
         },
         Question {
@@ -32,9 +29,8 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Enter the height of the world (The height of the world is -y to 0 to +y, enter y)"
                     .to_string(),
-            default: Answer::Number(10),
-            options: None,
-            placeholder: " 10".to_string(),
+            default: Answer::Choice("10"),
+            options: Some(vec!["10", "20", "40", "80", "150", "200"]),
             exclude: None,
         },
         Question {
@@ -42,9 +38,8 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt:
                 "Enter the depth of the world (The depth of the world is -z to 0 to +z, enter z)"
                     .to_string(),
-            default: Answer::Number(10),
-            options: None,
-            placeholder: " 10".to_string(),
+            default: Answer::Choice("10"),
+            options: Some(vec!["10", "20", "40", "80", "150", "200"]),
             exclude: None,
         },
         Question {
@@ -61,7 +56,6 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Light Blue",
                 "Lavender",
             ]),
-            placeholder: "".to_string(),
             exclude: None,
         },
         Question {
@@ -78,7 +72,6 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Light Blue",
                 "Lavender",
             ]),
-            placeholder: "".to_string(),
             exclude: Some(3), // Index counts from 0, so its 3 and not 4
         },
         Question {
@@ -86,7 +79,6 @@ pub fn buildQuestions() -> Vec<Question> {
             prompt: "Choose the rule set. Different rules give different behavior".to_string(),
             default: Answer::Choice("4555"),
             options: Some(vec!["4555", "5766", "5655", "6855"]),
-            placeholder: "".to_string(),
             exclude: None,
         },
         Question {
@@ -102,7 +94,6 @@ pub fn buildQuestions() -> Vec<Question> {
                 "Random",
                 "Cube",
             ]),
-            placeholder: "".to_string(),
             exclude: None,
         },
     ];
@@ -157,17 +148,11 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
         .questions
         .iter()
         .map(|q| match &q.default {
-            Answer::Number(number) => number.to_string(),
             Answer::Choice(choice) => choice.to_string(),
         })
         .collect();
     let optionLists: Vec<Option<Vec<&'static str>>> =
         props.questions.iter().map(|q| q.options.clone()).collect();
-    let isNumber: Vec<bool> = props
-        .questions
-        .iter()
-        .map(|q| matches!(q.default, Answer::Number(_)))
-        .collect();
     let excludes: Vec<Option<usize>> = props.questions.iter().map(|q| q.exclude).collect();
     let defaults: Vec<Option<&'static str>> = props
         .questions
@@ -199,11 +184,6 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                     } else {
                         value.to_string()
                     };
-                    if isNumber[i] && !answer.parse::<i32>().is_ok_and(|n| n > 0) {
-                        error.set("Please enter a valid positive number".to_string());
-                        value.set(String::new());
-                        return;
-                    }
 
                     error.set(String::new());
                     answers.lock().unwrap().push(answer);
@@ -261,44 +241,12 @@ fn questionsScreen(mut hooks: Hooks, props: &ScreenProps) -> impl Into<AnyElemen
                 Text(
                     content: question.prompt.clone(),
                 )
-                #(if question.options.is_none() {
-                    Some(element! {
-                        Text(
-                            content: "clicking enter without pressing any key will use the default value".to_string(),
-                            color: Color::DarkGrey,
-                        )
-                    })
-                } else { None })
                 #(if !error.to_string().is_empty() {
                     Some(element! {
                         Text(
                             content: error.to_string(),
                             color: Color::Red
                         )
-                    })
-                } else { None })
-                #(if question.options.is_none() {
-                    Some(element! {
-                        View(
-                            height: 3,
-                            border_style: BorderStyle::Round,
-                            border_color: Color::White,
-                            margin: 1,
-                            flex_direction: FlexDirection::Column,
-                        ) {
-                            TextInput(
-                                has_focus: true,
-                                value: value.to_string(),
-                                on_change: move |v| value.set(v),
-                            )
-                            #(if value.to_string().is_empty() {
-                                Some(element! {
-                                    View(position: Position::Absolute) {
-                                        Text(content: question.placeholder.clone(), color: Color::DarkGrey)
-                                    }
-                                })
-                            } else { None })
-                        }
                     })
                 } else { None })
                 #(if let Some(all) = &question.options {
