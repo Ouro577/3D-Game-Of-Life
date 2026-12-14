@@ -62,8 +62,10 @@ fn main() {
 
     let mut yaw: f32 = 0.6;
     let mut pitch: f32 = 0.45;
-    let mut zoom: f32 = 1.0;
     let mut lastStep = Instant::now();
+
+    let mut zoom: f32 = 1.0;
+    let mut zoomTarget: f32 = 1.0;
 
     loop {
         pixels::renderPixels(&mut renderer, &world, yaw, pitch, zoom);
@@ -77,14 +79,20 @@ fn main() {
                         KeyCode::Right => yaw += 0.12,
                         KeyCode::Up => pitch = (pitch + 0.08).min(1.5),
                         KeyCode::Down => pitch = (pitch - 0.08).max(-1.5),
-                        KeyCode::Char('+') | KeyCode::Char('=') => zoom = (zoom * 1.15).min(6.0),
-                        KeyCode::Char('-') | KeyCode::Char('_') => zoom = (zoom / 1.15).max(0.3),
+                        KeyCode::Char('+') | KeyCode::Char('=') => {
+                            zoomTarget = (zoomTarget * 1.1).min(8.0)
+                        }
+                        KeyCode::Char('-') | KeyCode::Char('_') => {
+                            zoomTarget = (zoomTarget / 1.1).max(0.25)
+                        }
                         KeyCode::Char('q') => break,
                         _ => {}
                     }
                 }
             }
         }
+
+        zoom += (zoomTarget - zoom) * 0.25;
 
         if lastStep.elapsed() >= Duration::from_millis(500) {
             world.step();
