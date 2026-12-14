@@ -7,7 +7,7 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
     let border = world.borderColor;
 
     let (columns, rows) = renderer.size();
-    let (pw, ph) = (columns as usize - 1, rows as usize * 2);
+    let (pw, ph) = (columns as usize, rows as usize * 2);
     let mut color = vec![background; pw * ph];
     let mut depthBuffer = vec![f32::INFINITY; pw * ph];
 
