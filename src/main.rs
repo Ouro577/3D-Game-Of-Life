@@ -68,7 +68,14 @@ fn main() {
     let mut zoomTarget: f32 = 1.0;
 
     loop {
+        let (cols, rows) = crossterm::terminal::size().unwrap();
+
+        if (cols as u32, rows as u32) != renderer.size() {
+            renderer.resize(cols as u32, rows as u32).unwrap();
+        }
+
         pixels::renderPixels(&mut renderer, &world, yaw, pitch, zoom);
+        renderer.invalidate();
         renderer.present().unwrap();
 
         if event::poll(Duration::from_millis(30)).unwrap() {
