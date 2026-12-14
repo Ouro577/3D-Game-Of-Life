@@ -7,9 +7,11 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
     let border = world.borderColor;
 
     let (columns, rows) = renderer.size();
-    let (pw, ph) = (columns as usize, rows as usize * 2);
+    let (pw, ph) = (columns as usize - 1, rows as usize * 2);
     let mut color = vec![background; pw * ph];
     let mut depthBuffer = vec![f32::INFINITY; pw * ph];
+
+    let mut faceID = vec![0u32; pw * ph];
 
     let (w, h, d) = (world.width as i32, world.height as i32, world.depth as i32);
     let center = (w as f32 / 2.0, h as f32 / 2.0, d as f32 / 2.0);
@@ -69,6 +71,7 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
     let light = (-0.4f32, 0.8f32, -0.45f32);
     let near = distance - biggest;
     let far = distance + biggest;
+    let mut nextID = 2u32;
 
     for x in 0..w {
         for y in 0..h {
@@ -117,8 +120,10 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                         s[1],
                         s[2],
                         shade,
+                        nextID,
                         &mut color,
                         &mut depthBuffer,
+                        &mut faceID,
                         pw,
                         ph,
                     );
@@ -127,11 +132,30 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                         s[2],
                         s[3],
                         shade,
+                        nextID,
                         &mut color,
                         &mut depthBuffer,
+                        &mut faceID,
                         pw,
                         ph,
                     );
+                    nextID += 1;
+                }
+            }
+        }
+    }
+
+    if world.outlines {
+        let original = color.clone();
+        for y in 0..ph {
+            for x in 0..pw {
+                let i = y * pw + x;
+                let id = faceID[i];
+                let edge =
+                    (x + 1 < pw && faceID[i + 1] != id) || (y + 1 < ph && faceID[i + pw] != id);
+                if edge {
+                    let c = original[i];
+                    color[i] = (c.0 / 3, c.1 / 3, c.2 / 3);
                 }
             }
         }
@@ -168,7 +192,7 @@ pub fn renderPixels(renderer: &mut Renderer, world: &World, yaw: f32, pitch: f32
                     continue;
                 }
                 let i = y as usize * pw + x as usize;
-                if z < depthBuffer[i] {
+                if z < depthBuffer[i] + 0.02 {
                     color[i] = border;
                 }
             }
@@ -192,8 +216,10 @@ fn fillTriangle(
     b: (f32, f32, f32),
     c: (f32, f32, f32),
     shade: (u8, u8, u8),
+    id: u32,
     color: &mut Vec<(u8, u8, u8)>,
     depthBuffer: &mut Vec<f32>,
+    faceID: &mut Vec<u32>,
     pw: usize,
     ph: usize,
 ) {
@@ -222,6 +248,7 @@ fn fillTriangle(
             if z < depthBuffer[i] {
                 depthBuffer[i] = z;
                 color[i] = shade;
+                faceID[i] = id;
             }
         }
     }
