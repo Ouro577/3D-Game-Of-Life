@@ -67,6 +67,9 @@ fn main() {
     let mut zoom: f32 = 1.0;
     let mut zoomTarget: f32 = 1.0;
 
+    let mut yawTarget: f32 = yaw;
+    let mut pitchTarget: f32 = pitch;
+
     loop {
         let (cols, rows) = crossterm::terminal::size().unwrap();
 
@@ -78,14 +81,17 @@ fn main() {
         renderer.invalidate();
         renderer.present().unwrap();
 
+        yaw += (yawTarget - yaw) * 0.25;
+        pitch += (pitchTarget - pitch) * 0.25;
+
         if event::poll(Duration::from_millis(30)).unwrap() {
             if let Event::Key(key) = event::read().unwrap() {
                 if key.kind != KeyEventKind::Release {
                     match key.code {
-                        KeyCode::Left => yaw -= 0.12,
-                        KeyCode::Right => yaw += 0.12,
-                        KeyCode::Up => pitch = (pitch + 0.08).min(1.5),
-                        KeyCode::Down => pitch = (pitch - 0.08).max(-1.5),
+                        KeyCode::Left => yawTarget -= 0.3,
+                        KeyCode::Right => yawTarget += 0.3,
+                        KeyCode::Up => pitchTarget = (pitchTarget + 0.15).min(1.5),
+                        KeyCode::Down => pitchTarget = (pitchTarget - 0.15).max(-1.5),
                         KeyCode::Char('+') | KeyCode::Char('=') => {
                             zoomTarget = (zoomTarget * 1.1).min(8.0)
                         }
